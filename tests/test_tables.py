@@ -86,6 +86,18 @@ class TimesTablesPagesTest(unittest.TestCase):
                     if n:
                         self.assertIn(n, (a, b))
 
+    def test_service_worker_and_manifest(self):
+        r = self.client.get('/sw.js')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('javascript', r.headers['content-type'])
+        self.assertNotIn('__V__', r.text)
+        self.assertNotIn('__STATIC__', r.text)
+        self.assertEqual(r.headers['cache-control'], 'no-cache')
+        m = self.client.get('/manifest.webapp').json()
+        self.assertTrue(any(i['sizes'] == '512x512' for i in m['icons']))
+        self.assertEqual(m['shortcuts'][0]['url'], '/times-tables')
+        self.assertIn("serviceWorker.register('/sw.js')", self.client.get('/times-tables/4').text)
+
     def test_numberling_assets_exist(self):
         root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'img', 'numberlings')
         for n in range(1, 13):

@@ -80,5 +80,6 @@
     </footer>
 </div>
 <script defer src="{{ static_url }}/static/js/tables.js?v={{ static_v }}"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});</script>
 </body>
 </html>

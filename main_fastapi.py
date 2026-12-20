@@ -156,6 +156,19 @@ def _tables_response(request: Request, page):
     return templates.TemplateResponse('tables.jinja2', get_template_values(request, page=page, ld_json=ld_json))
 
 
+_SW_SRC = None
+
+
+@app.get('/sw.js')
+async def service_worker():
+    global _SW_SRC
+    if _SW_SRC is None:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'js', 'sw.js')) as f:
+            _SW_SRC = f.read().replace('__V__', STATIC_V).replace('__STATIC__', STATIC_URL)
+    return Response(_SW_SRC, media_type='application/javascript',
+                    headers={'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/'})
+
+
 @app.get('/times-tables', response_class=HTMLResponse)
 async def times_tables(request: Request):
     return _tables_response(request, tables_content.hub_page())
@@ -228,8 +241,20 @@ async def manifest():
         "short_name": "Math Master",
         "start_url": "/",
         "display": "standalone",
-        "icons": [{"src": "/static/img/multiplication-master-icon-bg128.png", "sizes": "128x128", "type": "image/png"}]
-    })
+        "background_color": "#f3f8fc",
+        "theme_color": "#1e7d32",
+        "description": "Free times tables practice and maths puzzle game for kids.",
+        "icons": [
+            {"src": "/static/img/multiplication-master-icon-bg128.png", "sizes": "128x128", "type": "image/png"},
+            {"src": "/static/img/multiplication-master-promo-sq-bg256.png", "sizes": "256x256", "type": "image/png"},
+            {"src": "/static/img/multiplication-master-promo-sq-bg512.png", "sizes": "512x512", "type": "image/png"},
+        ],
+        "shortcuts": [
+            {"name": "Times Tables Trainer", "url": "/times-tables",
+             "icons": [{"src": "/static/img/numberlings/n7.webp", "sizes": "256x256", "type": "image/webp"}]},
+            {"name": "Puzzle game", "url": "/"},
+        ],
+    }, media_type="application/manifest+json")
 
 @app.get('/ping')
 async def ping():

@@ -167,3 +167,21 @@ test('known facts are sometimes asked as division and checked correctly', async 
   await expect(page.locator('#tt-ans')).toHaveText(String(ans));
   await expect(page.locator('#tt-ans')).toHaveClass(/is-ok/);
 });
+
+test('trainer keeps working offline after the first visit', async ({ page, context }) => {
+  await page.goto('/times-tables/7');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload(); // now controlled by the service worker
+  await page.evaluate(async () => {
+    // wait until install has cached the pages
+    for (let i = 0; i < 50; i++) { const c = await caches.keys(); if (c.length && (await (await caches.open(c[0])).match('/times-tables/7'))) return; await new Promise((r) => setTimeout(r, 100)); }
+  });
+  await context.setOffline(true);
+  await page.goto('/times-tables/7');
+  await expect(page.locator('h1')).toHaveText('7 Times Table Game');
+  await page.locator('[data-act=go]').click();
+  await expect(page.locator('.tt-eq')).toBeVisible();
+  await page.goto('/times-tables/3');
+  await expect(page.locator('h1')).toHaveText('3 Times Table Game');
+  await context.setOffline(false);
+});
