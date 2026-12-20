@@ -9,6 +9,9 @@
   var MAX_B = 5;
   var FAST_MS = 4000;
   var JOIN_PCT = 40;
+  var SPRINT_MS = 60000;
+  var DAILY_GOAL = 3;
+  var DAILY_BONUS = 10;
   var GOLD_PCT = 90;
   // Order to introduce multipliers within a table: easy anchors first.
   var INTRO = [1, 2, 10, 5, 3, 4, 11, 6, 9, 8, 7, 12];
@@ -166,10 +169,12 @@
       '<span role="listitem" class="tt-chip" title="Coins">🪙 <b>' + st.coins + '</b></span>' +
       '<span role="listitem" class="tt-chip" title="Days in a row">🔥 <b>' + sk + '</b> day' + (sk === 1 ? '' : 's') + '</span>' +
       '<span role="listitem" class="tt-chip" title="Numberlings found">⭐ <b>' + countJoined() + '</b>/12</span>' +
+      '<span role="listitem" class="tt-chip' + (roundsToday() >= DAILY_GOAL ? ' tt-chip--done' : '') + '" title="Daily goal: ' + DAILY_GOAL + ' rounds">🎯 <b>' + Math.min(roundsToday(), DAILY_GOAL) + '</b>/' + DAILY_GOAL + ' today</span>' +
       '</div>';
     h += '<p class="tt-story">The <b>Numberlings</b> are hiding! Practise a times table to make friends with its Numberling. ' +
       'Get answers right <i>and</i> fast to fill its ring.</p>';
-    h += '<div class="tt-actions"><button class="tt-btn tt-btn--go tt-btn--xl" data-act="mixed">▶ Smart practice<small>picks the facts you need</small></button></div>';
+    h += '<div class="tt-actions tt-actions--row"><button class="tt-btn tt-btn--go tt-btn--xl" data-act="mixed">▶ Smart practice<small>picks the facts you need</small></button>' +
+      '<button class="tt-btn tt-btn--sprint tt-btn--xl" data-act="sprint">⚡ 60s Sprint<small>' + (bestFor('mix') ? 'best: ' + bestFor('mix') : 'how many can you get?') + '</small></button></div>';
     h += '<h2 class="tt-h2">Choose a times table</h2><div class="tt-grid">';
     for (var t = 1; t <= 12; t++) {
       var m = mastery(t), j = joined(t);
@@ -185,11 +190,19 @@
     h += '</div>';
     app.innerHTML = h;
     app.querySelector('[data-act=mixed]').onclick = function () { play(smartTables()); };
+    app.querySelector('[data-act=sprint]').onclick = function () { sprint(sprintTables(), 'mix'); };
     app.querySelector('[data-act=report]').onclick = report;
     app.querySelector('[data-act=settings]').onclick = settings;
     [].forEach.call(app.querySelectorAll('.tt-card'), function (b) {
       b.onclick = function () { play([+b.getAttribute('data-table')]); };
     });
+  }
+  function roundsToday() { var d = st.days[today()]; return (d && d.r) || 0; }
+  function bestFor(k) { return (st.best && st.best[k]) || 0; }
+  function sprintTables() {
+    // Sprint across tables the child has started; fall back to the easy anchors.
+    var out = []; for (var t = 1; t <= 12; t++) if (mastery(t) > 0) out.push(t);
+    return out.length ? out : [2, 5, 10];
   }
   function countJoined() { var n = 0; for (var t = 1; t <= 12; t++) if (joined(t)) n++; return n; }
   function smartTables() {
@@ -212,10 +225,12 @@
       '<div class="tt-bar" role="progressbar" aria-valuenow="' + m + '" aria-valuemin="0" aria-valuemax="100" aria-label="Mastery"><span style="width:' + m + '%"></span></div>' +
       '<p class="tt-muted">' + m + '% mastered</p>' +
       '<div class="tt-actions"><button class="tt-btn tt-btn--go tt-btn--xl" data-act="go">▶ Start ' + t + '× practice</button></div>' +
-      '<div class="tt-actions tt-actions--row"><button class="tt-btn" data-act="hub">All tables</button><button class="tt-btn" data-act="report">📊 Progress</button></div>' +
+      '<div class="tt-actions tt-actions--row"><button class="tt-btn tt-btn--sprint" data-act="sprint">⚡ 60s Sprint' + (bestFor(t) ? ' (best ' + bestFor(t) + ')' : '') + '</button>' +
+      '<button class="tt-btn" data-act="hub">All tables</button><button class="tt-btn" data-act="report">📊 Progress</button></div>' +
       '</div>';
     app.innerHTML = h;
     app.querySelector('[data-act=go]').onclick = function () { play([t]); };
+    app.querySelector('[data-act=sprint]').onclick = function () { sprint([t], t); };
     app.querySelector('[data-act=hub]').onclick = hub;
     app.querySelector('[data-act=report]').onclick = report;
   }
@@ -228,20 +243,43 @@
     track('tt_round_start', { tables: tables.join(','), rounds: st.rounds });
     ask();
   }
+  var sprintTimer = null;
+  function stopSprint() { if (sprintTimer) { clearInterval(sprintTimer); sprintTimer = null; } }
+  function sprint(tables, bestKey) {
+    var qs = [];
+    while (qs.length < 80) qs = qs.concat(pickRound(tables));
+    round = { tables: tables, qs: qs, i: 0, ok: 0, coins: 0, inRow: 0, bestRow: 0, before: {}, retried: {}, sprint: true, bestKey: bestKey, end: Date.now() + SPRINT_MS };
+    tables.forEach(function (t) { round.before[t] = { m: mastery(t), j: joined(t) }; });
+    track('tt_sprint_start', { tables: tables.join(',') });
+    stopSprint();
+    sprintTimer = setInterval(function () {
+      var left = round.end - Date.now();
+      var bar = app.querySelector('.tt-bar--time span'), sec = app.querySelector('.tt-time');
+      if (bar) bar.style.width = Math.max(0, 100 * left / SPRINT_MS) + '%';
+      if (sec) sec.textContent = Math.max(0, Math.ceil(left / 1000)) + 's';
+      if (left <= 0) { stopSprint(); finish(); }
+    }, 200);
+    ask();
+  }
   function modeFor(a, b) {
+    if (round && round.sprint) return 'keypad' === st.mode || fact(a, b).b >= 3 ? 'keypad' : 'choices';
     if (st.mode === 'choices' || st.mode === 'keypad') return st.mode;
     return fact(a, b).b >= 2 ? 'keypad' : 'choices';
   }
   function header() {
     var pct = Math.round(100 * round.i / round.qs.length);
+    var left = round.sprint ? Math.max(0, round.end - Date.now()) : 0;
     return '<div class="tt-top"><button class="tt-icon" data-act="quit" aria-label="Stop and go back">✕</button>' +
-      '<div class="tt-bar tt-bar--thin" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
-      '<span class="tt-chip">🪙 <b>' + (st.coins) + '</b></span>' +
+      (round.sprint ? '<span class="tt-time" aria-hidden="true">' + Math.ceil(left / 1000) + 's</span><div class="tt-bar tt-bar--thin tt-bar--time" aria-hidden="true"><span style="width:' + (100 * left / SPRINT_MS) + '%"></span></div>' +
+        '<span class="tt-chip">✅ <b>' + round.ok + '</b></span>' :
+      '<div class="tt-bar tt-bar--thin" aria-hidden="true"><span style="width:' + pct + '%"></span></div>') +
+      (round.sprint ? '' : '<span class="tt-chip">🪙 <b>' + (st.coins) + '</b></span>') +
       '<button class="tt-icon" data-act="mute" aria-label="' + (st.mute ? 'Sound on' : 'Sound off') + '">' + (st.mute ? '🔇' : '🔊') + '</button></div>';
   }
   function setPlaying(on) { document.body.classList.toggle('tt-playing', !!on); }
   function ask() {
     setPlaying(true);
+    if (round.sprint && Date.now() >= round.end) return;
     if (round.i >= round.qs.length) return finish();
     var q = round.qs[round.i], a = q[0], b = q[1], mode = modeFor(a, b);
     var h = header() + '<div class="tt-q">' +
@@ -317,7 +355,7 @@
 
   function bindTop() {
     var q = app.querySelector('[data-act=quit]');
-    if (q) q.onclick = function () { keyHandler = null; preset ? startScreen(preset) : hub(); };
+    if (q) q.onclick = function () { stopSprint(); keyHandler = null; preset ? startScreen(preset) : hub(); };
     var m = app.querySelector('[data-act=mute]');
     if (m) m.onclick = function () { st.mute = !st.mute; save(); m.textContent = st.mute ? '🔇' : '🔊'; };
   }
@@ -339,7 +377,7 @@
       buddyMood('tt-buddy--happy');
       live('Correct! ' + a + ' times ' + b + ' is ' + a * b + '.');
       round.i++;
-      setTimeout(ask, reduceMotion ? 350 : 750);
+      setTimeout(ask, round.sprint ? 250 : reduceMotion ? 350 : 750);
     } else {
       round.inRow = 0;
       save();
@@ -355,6 +393,7 @@
         round.qs.splice(pos, 0, [b, a]);
       }
       round.i++;
+      if (round.sprint) { live('The answer is ' + a * b + '.'); setTimeout(ask, 900); return; }
       teach(a, b, v);
     }
   }
@@ -410,7 +449,13 @@
   function finish() {
     setPlaying(false);
     keyHandler = null;
+    stopSprint();
     st.rounds++;
+    var dd = today(); st.days[dd] = st.days[dd] || { q: 0, c: 0, ms: 0 };
+    st.days[dd].r = (st.days[dd].r || 0) + 1;
+    var goalHit = st.days[dd].r === DAILY_GOAL;
+    if (goalHit) { st.coins += DAILY_BONUS; round.coins += DAILY_BONUS; }
+    if (round.sprint) return finishSprint(goalHit);
     var n = round.qs.length, acc = round.ok / n;
     var stars = acc >= 1 ? 3 : acc >= 0.8 ? 2 : acc >= 0.6 ? 1 : 0;
     var bonus = stars * 2; round.coins += bonus; st.coins += bonus;
@@ -426,6 +471,7 @@
     h += '<div class="tt-stars" aria-label="' + stars + ' of 3 stars">' + [1, 2, 3].map(function (i) { return '<span class="' + (i <= stars ? 'on' : '') + '">★</span>'; }).join('') + '</div>';
     h += '<h2 class="tt-h2">' + ['Keep going!', 'Good work!', 'Great job!', 'Perfect!'][stars] + '</h2>';
     h += '<p class="tt-big">' + round.ok + ' / ' + n + ' correct · +' + round.coins + ' 🪙' + (round.bestRow >= 3 ? ' · 🔥 ' + round.bestRow + ' in a row' : '') + '</p>';
+    if (goalHit) h += goalHtml();
     newly.forEach(function (t) {
       h += '<div class="tt-unlock">' + img(t, 'tt-hero tt-hero--pop') + '<p><b>' + NAMES[t] + '</b> the ' + t + ' Numberling is your new friend!</p></div>';
     });
@@ -445,6 +491,40 @@
     live(round.ok + ' out of ' + n + ' correct. ' + stars + ' stars.');
     var tabs = round.tables;
     app.querySelector('[data-act=again]').onclick = function () { play(preset || tabs.length === 1 ? tabs : smartTables()); };
+    app.querySelector('[data-act=hub]').onclick = hub;
+    app.querySelector('[data-act=report]').onclick = report;
+    app.querySelector('[data-act=again]').focus();
+  }
+
+  function goalHtml() {
+    return '<div class="tt-goal" role="status">🎯 Daily goal done! +' + DAILY_BONUS + ' 🪙 bonus</div>';
+  }
+  function finishSprint(goalHit) {
+    var score = round.ok, k = round.bestKey;
+    st.best = st.best || {};
+    var prev = st.best[k] || 0, rec = score > prev;
+    if (rec) st.best[k] = score;
+    var newly = [];
+    st.joined = st.joined || {};
+    round.tables.forEach(function (t) { if (!round.before[t].j && mastery(t) >= JOIN_PCT) { newly.push(t); st.joined[t] = 1; } });
+    save();
+    track('tt_sprint_complete', { tables: round.tables.join(','), score: score, record: rec });
+    (rec && score ? sfx.win : sfx.ok)();
+    var h = header() + '<div class="tt-result">' +
+      '<p class="tt-score" aria-label="' + score + ' correct in 60 seconds"><b>' + score + '</b><span>correct in 60s</span></p>' +
+      '<h2 class="tt-h2">' + (rec && score ? '🏆 New record!' : 'Best: ' + prev) + '</h2>' +
+      '<p class="tt-big">+' + round.coins + ' 🪙' + (round.bestRow >= 3 ? ' · 🔥 ' + round.bestRow + ' in a row' : '') + '</p>';
+    if (goalHit) h += goalHtml();
+    newly.forEach(function (t) {
+      h += '<div class="tt-unlock">' + img(t, 'tt-hero tt-hero--pop') + '<p><b>' + NAMES[t] + '</b> the ' + t + ' Numberling is your new friend!</p></div>';
+    });
+    h += '<div class="tt-actions"><button class="tt-btn tt-btn--sprint tt-btn--xl" data-act="again">⚡ Sprint again</button></div>' +
+      '<div class="tt-actions tt-actions--row"><button class="tt-btn" data-act="hub">All tables</button><button class="tt-btn" data-act="report">📊 Progress</button></div></div>';
+    app.innerHTML = h;
+    bindTop();
+    live(score + ' correct in 60 seconds.' + (rec ? ' New record!' : ''));
+    var tabs = round.tables;
+    app.querySelector('[data-act=again]').onclick = function () { sprint(tabs, k); };
     app.querySelector('[data-act=hub]').onclick = hub;
     app.querySelector('[data-act=report]').onclick = report;
     app.querySelector('[data-act=again]').focus();
@@ -525,7 +605,7 @@
   }
 
   // Expose a tiny API for tests and the home page.
-  window.ttTrainer = { state: function () { return st; }, mastery: mastery, play: play, hub: hub, report: report, _pickRound: pickRound, _choices: choices };
+  window.ttTrainer = { state: function () { return st; }, mastery: mastery, play: play, sprint: sprint, _endSprint: function () { if (round) round.end = Date.now(); }, hub: hub, report: report, _pickRound: pickRound, _choices: choices };
 
   if (preset) startScreen(preset); else hub();
 })();

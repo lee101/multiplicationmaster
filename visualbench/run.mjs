@@ -29,6 +29,8 @@ const STATES = [
   { name: "tt-teach", path: "/times-tables/7", act: "document.querySelector('[data-act=go]').click(); var s=document.querySelectorAll('.tt-eq span'); var ans=+s[0].textContent*+s[2].textContent; [].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v!==ans}).click()" },
   { name: "tt-keypad", path: "/times-tables/8", act: "var st=ttTrainer.state(); st.mode='keypad'; document.querySelector('[data-act=go]').click(); document.querySelector('[data-k=\"4\"]').click()" },
   { name: "tt-result", path: "/times-tables/3", act: "ttTrainer.state().joined={}; document.querySelector('[data-act=go]').click(); (function loop(n){ if(!n) return; var s=document.querySelectorAll('.tt-eq span'); if(!s.length) return; var ans=+s[0].textContent*+s[2].textContent; var b=[].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v===ans}); if(b){b.click();} else { ans.toString().split('').forEach(function(d){document.querySelector('[data-k=\"'+d+'\"]').click()}); } setTimeout(function(){loop(n-1)},800); })(12)", wait: 11000 },
+  { name: "tt-sprint", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click()" },
+  { name: "tt-sprint-end", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click(); ttTrainer._endSprint()" },
   { name: "tt-report", path: "/times-tables", act: "ttTrainer.report()" },
   { name: "blog", path: "/blog" },
   { name: "howto", path: "/how-to-play" },

@@ -91,3 +91,39 @@ test('home page promotes the trainer', async ({ page }) => {
   await page.locator('.mm-tt-promo').click();
   await expect(page).toHaveURL(/\/times-tables$/);
 });
+
+test('60s sprint counts answers, records a best and shows it on the start screen', async ({ page }) => {
+  await page.goto('/times-tables/5');
+  await page.locator('[data-act=sprint]').click();
+  await expect(page.locator('.tt-time')).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await expect(page.locator('#tt-ans')).toHaveText('?');
+    await answerCurrent(page, true);
+  }
+  await page.waitForTimeout(400);
+  await page.evaluate(() => window.ttTrainer._endSprint());
+  await expect(page.locator('.tt-score b')).toHaveText('3');
+  await expect(page.locator('.tt-result h2')).toContainText('New record');
+  const best = await page.evaluate(() => JSON.parse(localStorage.getItem('mm_tt_v1')).best['5']);
+  expect(best).toBe(3);
+  await page.goto('/times-tables/5');
+  await expect(page.locator('[data-act=sprint]')).toContainText('best 3');
+});
+
+test('third round of the day completes the daily goal with bonus coins', async ({ page }) => {
+  await page.goto('/times-tables');
+  await page.evaluate(() => {
+    const d = new Date(), p = (n) => (n < 10 ? '0' : '') + n;
+    const key = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    const s = { v: 1, facts: {}, coins: 0, days: {}, streak: { last: '', count: 0, best: 0 }, mode: 'auto', mute: true, rounds: 2 };
+    s.days[key] = { q: 20, c: 20, ms: 1000, r: 2 };
+    localStorage.setItem('mm_tt_v1', JSON.stringify(s));
+  });
+  await page.reload();
+  await expect(page.locator('.tt-stats')).toContainText('2/3 today');
+  await page.locator('[data-act=sprint]').click();
+  await page.evaluate(() => window.ttTrainer._endSprint());
+  await expect(page.locator('.tt-goal')).toContainText('Daily goal done');
+  await page.locator('[data-act=hub]').click();
+  await expect(page.locator('.tt-chip--done')).toContainText('3/3 today');
+});

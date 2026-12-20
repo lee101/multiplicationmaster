@@ -138,3 +138,11 @@ a{color:#1f5a8f}
 @keyframes tt-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{body{background:#fff}.tt-nav,.tt-seo,.tt-footer,.tt-icon,.tt-btn,.tt-sub{display:none!important}#tt-app{box-shadow:none}}
+.tt-btn--sprint{background:#ff8f00;border-color:#c56000;color:#fff;box-shadow:0 4px 0 #c56000}
+.tt-btn--sprint:hover{background:#fb8c00;border-color:#c56000}
+.tt-btn--sprint:active{transform:translateY(3px);box-shadow:0 1px 0 #c56000}
+.tt-chip--done{background:#e3f6e8;border-color:#81c784}
+.tt-time{font-weight:800;min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+.tt-bar--time span{background:linear-gradient(90deg,#ff8f00,#ffca28);transition:width .2s linear}
+.tt-score{margin:6px 0 0}.tt-score b{display:block;font-size:72px;line-height:1;color:#e65100}.tt-score span{color:var(--tt-muted)}
+.tt-goal{background:#e3f6e8;border:2px solid #81c784;border-radius:14px;padding:8px 12px;margin:10px auto;max-width:420px;font-weight:700}
