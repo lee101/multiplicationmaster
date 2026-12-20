@@ -33,6 +33,7 @@ const STATES = [
   { name: "tt-sprint", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click()" },
   { name: "tt-sprint-end", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click(); ttTrainer._endSprint()" },
   { name: "worksheet", path: "/times-tables/7/worksheet" },
+  { name: "tt-div-teach", path: "/times-tables/6", act: "var s=ttTrainer.state(); for(var k=1;k<=12;k++){s.facts[Math.min(6,k)+'x'+Math.max(6,k)]={b:4,n:5,c:5,w:0,t:0,ms:2000}} s.mode='choices'; var r=Math.random; Math.random=function(){return 0.1}; document.querySelector('[data-act=go]').click(); Math.random=r; var s2=document.querySelectorAll('.tt-eq span'); var ans=+s2[0].textContent/+s2[2].textContent; [].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v!==ans}).click()" },
   { name: "tt-report", path: "/times-tables", act: "ttTrainer.report()" },
   { name: "blog", path: "/blog" },
   { name: "howto", path: "/how-to-play" },

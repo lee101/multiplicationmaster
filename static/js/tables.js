@@ -108,9 +108,20 @@
     unseen.forEach(function (f) { if (chosen.length < ROUND_LEN && !used[f[0] + 'x' + f[1]]) chosen.push(f); });
     while (chosen.length < ROUND_LEN) chosen.push(cands[Math.floor(Math.random() * cands.length)]);
     shuffle(chosen);
-    return chosen.map(function (f) { return Math.random() < 0.5 ? [f[0], f[1]] : [f[1], f[0]]; });
+    return chosen.map(function (f) {
+      var q = Math.random() < 0.5 ? [f[0], f[1]] : [f[1], f[0]];
+      // Well-known facts are sometimes asked backwards as division (56 ÷ 7) to link the two.
+      if (q[0] > 1 && fact(f[0], f[1]).b >= 3 && Math.random() < 0.3) q.push('d');
+      return q;
+    });
   }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function divChoices(a, b) {
+    var set = {}, out = [b]; set[b] = 1;
+    shuffle([b + 1, b - 1, b + 2, b - 2, a, b + 10]).forEach(function (o) { if (out.length < 4 && o > 0 && !set[o]) { set[o] = 1; out.push(o); } });
+    var n = 3; while (out.length < 4) { if (!set[b + n]) { set[b + n] = 1; out.push(b + n); } n++; }
+    return shuffle(out);
+  }
   function choices(a, b) {
     var ans = a * b, set = {}, out = [ans]; set[ans] = 1;
     var opts = shuffle([a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, a + b, ans + 10, ans - 10, ans + 1, ans - 1, ans + 2]);
@@ -305,15 +316,16 @@
     setPlaying(true);
     if (round.sprint && Date.now() >= round.end) return;
     if (round.i >= round.qs.length) return finish();
-    var q = round.qs[round.i], a = q[0], b = q[1], mode = modeFor(a, b);
+    var q = round.qs[round.i], a = q[0], b = q[1], mode = modeFor(a, b), div = q[2] === 'd', target = div ? b : a * b;
     var h = header() + '<div class="tt-q">' +
       '<div class="tt-row">' + (round.inRow >= 3 ? '<span class="tt-fire">🔥 ' + round.inRow + ' in a row!</span>' : '&nbsp;') +
       img(buddyFor(a, b), 'tt-buddy', !joined(buddyFor(a, b))) + '</div>' +
-      '<div class="tt-eq" aria-hidden="true"><span>' + a + '</span><span class="tt-op">×</span><span>' + b + '</span><span class="tt-op">=</span>' +
+      '<div class="tt-eq" aria-hidden="true">' + (div ? '<span>' + a * b + '</span><span class="tt-op">÷</span><span>' + a + '</span>' :
+        '<span>' + a + '</span><span class="tt-op">×</span><span>' + b + '</span>') + '<span class="tt-op">=</span>' +
       '<span class="tt-ans" id="tt-ans">?</span></div>' +
       '<div class="tt-input">';
     if (mode === 'choices') {
-      h += '<div class="tt-choices">' + choices(a, b).map(function (c) { return '<button class="tt-choice" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>';
+      h += '<div class="tt-choices">' + (div ? divChoices(a, b) : choices(a, b)).map(function (c) { return '<button class="tt-choice" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>';
     } else {
       h += '<div class="tt-pad">';
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 'del', 0, 'ok'].forEach(function (k) {
@@ -325,25 +337,25 @@
     }
     h += '</div></div>';
     app.innerHTML = h;
-    live('What is ' + a + ' times ' + b + '?');
+    live(div ? 'What is ' + a * b + ' divided by ' + a + '?' : 'What is ' + a + ' times ' + b + '?');
     bindTop();
     var t0 = Date.now(), done = false, typed = '';
     var ansEl = document.getElementById('tt-ans');
     function submit(v) {
       if (done) return; done = true;
-      var ms = Date.now() - t0, ok = v === a * b;
-      answer(a, b, v, ok, ms);
+      var ms = Date.now() - t0, ok = v === target;
+      answer(a, b, v, ok, ms, div);
     }
     if (mode === 'choices') {
       [].forEach.call(app.querySelectorAll('.tt-choice'), function (btn) {
         btn.onclick = function () {
           var v = +btn.getAttribute('data-v');
-          btn.classList.add(v === a * b ? 'is-ok' : 'is-bad');
+          btn.classList.add(v === target ? 'is-ok' : 'is-bad');
           submit(v);
         };
       });
     } else {
-      var maxLen = String(a * b).length + 1;
+      var maxLen = String(target).length + 1;
       var press = function (k) {
         if (done) return;
         if (k === 'del') typed = typed.slice(0, -1);
@@ -352,7 +364,7 @@
         ansEl.textContent = typed || '?';
         ansEl.classList.toggle('is-typing', !!typed);
         // Auto-submit once enough digits are typed and they match the answer length.
-        if (typed.length === String(a * b).length && +typed === a * b) setTimeout(function () { submit(+typed); }, 120);
+        if (typed.length === String(target).length && +typed === target) setTimeout(function () { submit(+typed); }, 120);
       };
       [].forEach.call(app.querySelectorAll('.tt-key'), function (btn) {
         btn.onclick = function () { press(btn.getAttribute('data-k')); };
@@ -384,7 +396,8 @@
     if (m) m.onclick = function () { st.mute = !st.mute; save(); m.textContent = st.mute ? '🔇' : '🔊'; };
   }
 
-  function answer(a, b, v, ok, ms) {
+  function answer(a, b, v, ok, ms, div) {
+    var target = div ? b : a * b, said = div ? a * b + ' divided by ' + a + ' is ' + b : a + ' times ' + b + ' is ' + a * b;
     keyHandler = null;
     record(a, b, ok, ms);
     var ansEl = document.getElementById('tt-ans');
@@ -394,12 +407,12 @@
       round.ok++; round.inRow++; round.bestRow = Math.max(round.bestRow, round.inRow);
       round.coins += gain; st.coins += gain;
       save();
-      ansEl.textContent = a * b; ansEl.classList.add('is-ok');
+      ansEl.textContent = target; ansEl.classList.add('is-ok');
       eq.classList.add('tt-pop');
       floatText((fast ? '⚡ +' : '+') + gain + ' 🪙');
       (fast ? sfx.fast : sfx.ok)();
       buddyMood('tt-buddy--happy');
-      live('Correct! ' + a + ' times ' + b + ' is ' + a * b + '.');
+      live('Correct! ' + said + '.');
       round.i++;
       setTimeout(ask, round.sprint ? 250 : reduceMotion ? 350 : 750);
     } else {
@@ -407,7 +420,7 @@
       save();
       sfx.bad();
       buddyMood('tt-buddy--sad');
-      ansEl.textContent = a * b; ansEl.classList.add('is-bad');
+      ansEl.textContent = target; ansEl.classList.add('is-bad');
       eq.classList.add('tt-shake');
       // Re-ask this fact later in the round (once).
       var k = key(a, b);
@@ -417,12 +430,12 @@
         round.qs.splice(pos, 0, [b, a]);
       }
       round.i++;
-      if (round.sprint) { live('The answer is ' + a * b + '.'); setTimeout(ask, 900); return; }
-      teach(a, b, v);
+      if (round.sprint) { live('The answer is ' + target + '.'); setTimeout(ask, 900); return; }
+      teach(a, b, v, div);
     }
   }
 
-  function teach(a, b, v) {
+  function teach(a, b, v, div) {
     // Visual explanation: an array of a rows by b dots, plus skip counting.
     var rows = '', skip = [];
     for (var r = 0; r < a; r++) {
@@ -435,14 +448,15 @@
     box.className = 'tt-teach';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', 'How to work it out');
-    box.innerHTML = '<p class="tt-teach__title">' + (v === undefined ? '' : 'Not quite! ') + a + ' × ' + b + ' = <b>' + a * b + '</b></p>' +
+    box.innerHTML = '<p class="tt-teach__title">' + (v === undefined ? '' : 'Not quite! ') + (div ? a * b + ' ÷ ' + a + ' = <b>' + b + '</b>' : a + ' × ' + b + ' = <b>' + a * b + '</b>') + '</p>' +
+      (div ? '<p class="tt-teach__skip">Because ' + a + ' × ' + b + ' = ' + a * b + ': share ' + a * b + ' dots into ' + a + ' rows and each row gets ' + b + '.</p>' : '') +
       '<div class="tt-dots" aria-hidden="true">' + rows + '</div>' +
       '<p class="tt-teach__skip">' + a + ' rows of ' + b + ': count by ' + b + 's → ' + skip.join(', ') + '</p>' +
       tipFor(a, b) +
       '<button class="tt-btn tt-btn--go" data-act="next">Got it →</button>';
     app.querySelector('.tt-input').innerHTML = '';
     app.querySelector('.tt-input').appendChild(box);
-    live('Not quite. ' + a + ' times ' + b + ' is ' + a * b + '.');
+    live('Not quite. ' + (div ? a * b + ' divided by ' + a + ' is ' + b : a + ' times ' + b + ' is ' + a * b) + '.');
     var nb = box.querySelector('[data-act=next]');
     nb.focus();
     nb.onclick = ask;

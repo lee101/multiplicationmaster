@@ -6,7 +6,7 @@ test.beforeEach(async ({ context }) => {
 
 async function answerCurrent(page, correct) {
   const nums = await page.locator('.tt-eq span').allTextContents();
-  const ans = Number(nums[0]) * Number(nums[2]);
+  const ans = nums[1] === '÷' ? Number(nums[0]) / Number(nums[2]) : Number(nums[0]) * Number(nums[2]);
   const choices = page.locator('.tt-choice');
   if (await choices.count()) {
     const vals = (await choices.allTextContents()).map(Number);
@@ -148,4 +148,22 @@ test('streak freeze can be bought with coins and saves a missed day', async ({ p
   expect(st.streak.count).toBe(6);
   expect(st.freezes).toBe(0);
   expect(st.coins).toBeGreaterThanOrEqual(5);
+});
+
+test('known facts are sometimes asked as division and checked correctly', async ({ page }) => {
+  await page.goto('/times-tables/7');
+  await page.evaluate(() => {
+    const facts = {};
+    for (let k = 1; k <= 12; k++) facts[Math.min(7, k) + 'x' + Math.max(7, k)] = { b: 4, n: 5, c: 5, w: 0, t: 0, ms: 2000 };
+    localStorage.setItem('mm_tt_v1', JSON.stringify({ v: 1, facts, coins: 0, days: {}, streak: { last: '', count: 0, best: 0 }, mode: 'auto', mute: true, rounds: 3 }));
+  });
+  await page.reload();
+  await page.evaluate(() => { Math.random = () => 0.1; }); // force the division branch
+  await page.locator('[data-act=go]').click();
+  const nums = await page.locator('.tt-eq span').allTextContents();
+  expect(nums[1]).toBe('÷');
+  expect(Number(nums[0]) % Number(nums[2])).toBe(0);
+  const ans = await answerCurrent(page, true);
+  await expect(page.locator('#tt-ans')).toHaveText(String(ans));
+  await expect(page.locator('#tt-ans')).toHaveClass(/is-ok/);
 });
