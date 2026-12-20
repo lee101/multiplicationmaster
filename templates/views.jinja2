@@ -23,6 +23,9 @@
         <span class="mm-tt-promo__art" aria-hidden="true"><img src="{{ static_url }}/static/img/numberlings/n7.webp" width="56" height="56" alt=""><img src="{{ static_url }}/static/img/numberlings/n3.webp" width="56" height="56" alt=""><img src="{{ static_url }}/static/img/numberlings/n9.webp" width="56" height="56" alt=""></span>
         <span class="mm-tt-promo__text"><b>Times Tables Trainer</b><small>Adaptive practice for 1&ndash;12 &middot; collect the Numberlings</small></span>
     </a>
+    <div class="mm-daily-row">
+        <button type="button" id="mm-daily" class="btn btn-info btn-lg mm-daily-btn" onclick="views.daily()">Daily Challenge <span class="mm-daily-meta"></span></button>
+    </div>
     <div class="mm-options-btn">
         <button type="button" class="btn btn-default btn-lg mm-secondary-btn" onclick="views.difficulties()">Choose level</button>
         <button type="button" class="btn btn-default btn-lg mm-secondary-btn" onclick="views.options()">Options</button>
@@ -78,7 +81,7 @@
 
 {% macro level() -%}
     {{ backbtn() }}
-    <div class="mm-logo">
+    <div class="mm-logo mm-hud">
         <div class="gameon-level-controls">
             <div class="mm-end-condition">
                 <p>Time: <span class="gameon-clock"></span></p>
@@ -98,6 +101,7 @@
     <div class="mm-equation gameon-board">
 
     </div>
+    <p class="mm-feedback" role="status" aria-live="polite"></p>
 {%- endmacro %}
 
 {% macro donelevel() -%}
@@ -110,6 +114,7 @@
         </div>
         <div class="mm-bonus-message">
         </div>
+        <div class="mm-daily-result" hidden></div>
         <div class="gameon-level-controls">
             <div class="left">
                 <button id="mm-replay" type="button" class="mm-difficulty__btn gameon-btn-hg btn btn-success btn-lg"

@@ -3,6 +3,12 @@
     var SITE = 'https://multiplicationmaster.com/';
     function shareText() {
         var s = window.mmShare;
+        if (s && s.daily) {
+            var d = s.daily;
+            return 'Multiplication Master daily ' + d.day + ': ' + d.score + ' points' +
+                (d.stars ? ', ' + d.stars + ' star' + (d.stars > 1 ? 's' : '') : '') +
+                (d.streak > 1 ? ', ' + d.streak + ' day streak' : '') + '. Same starting board for everyone today. Can you beat me?';
+        }
         return s ? 'I scored ' + s.score + ' points' + (s.stars ? ' and ' + s.stars + ' star' + (s.stars > 1 ? 's' : '') : '') +
             ' on level ' + s.level + ' of Multiplication Master. Can you beat me?' :
             'Multiplication Master: a free times tables game. Build equations and beat the clock!';

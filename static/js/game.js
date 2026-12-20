@@ -21,6 +21,11 @@ var views = new (function () {
     self.start = function () {
         self.name = 'start';
         $('.mm-background').html($('#start').html());
+        mmDaily.renderMeta();
+    };
+
+    self.daily = function () {
+        self.level(0, mmDaily.level());
     };
 
     self.quickPlay = function () {
@@ -120,12 +125,21 @@ var views = new (function () {
     };
 
 
-    self.level = function (id) {
+    self.level = function (id, override) {
         self.name = 'level';
         gameon.pauseAll();
         gameon.loopSound(mainTheme);
 
-        var level = LEVELS[id - 1];
+        var level = override || LEVELS[id - 1];
+        var rng = level.daily ? mmDaily.rng(level.seed) : null;
+        function seeded(fn) {
+            return function () {
+                if (!rng) return fn.apply(this, arguments);
+                var orig = Math.random;
+                Math.random = rng;
+                try { return fn.apply(this, arguments); } finally { Math.random = orig; }
+            };
+        }
         var gameState = {};
         th('track', 'game_started', {game: 'multiplicationmaster', level: level.id, difficulty: level.difficulty});
 
@@ -150,7 +164,7 @@ var views = new (function () {
             };
             $('.back-btn').click(function () {
                 gameState.destruct();
-                views.levels(level.difficulty);
+                if (level.daily) views.start(); else views.levels(level.difficulty);
             });
             gameState.starBar = new gameon.StarBar(level.starrating);
 
@@ -160,6 +174,7 @@ var views = new (function () {
             gameState.equation = new gameState.Equation();
             gameState.endHandler = new gameState.EndHandler();
             gameState.endHandler.render();
+            mmFeedback.intro(level);
 
         }
 
@@ -175,7 +190,7 @@ var views = new (function () {
             return NaN;
         };
 
-        gameState.initialBoardTiles = function () {
+        gameState.initialBoardTiles = seeded(function () {
 
             var numTilesNeeded = level.width * level.height;
 
@@ -233,9 +248,9 @@ var views = new (function () {
                 tiles.push(tile);
             }
             return gameon.shuffle(tiles);
-        };
+        });
 
-        gameState.newBoardTiles = function (numTilesNeeded) {
+        gameState.newBoardTiles = seeded(function (numTilesNeeded) {
 
             gameState.numberLine = new gameon.math.NumberLine(level.low, level.high, level.precision);
 
@@ -296,7 +311,7 @@ var views = new (function () {
                 tiles.push(tile);
             }
             return gameon.shuffle(tiles);
-        };
+        });
 
         gameState.EndHandler = function () {
             var endSelf = this;
@@ -323,6 +338,12 @@ var views = new (function () {
                 if (!gameState.tracked) {
                     gameState.tracked = true;
                     th('track', 'game_completed', {game: 'multiplicationmaster', level: level.id, difficulty: level.difficulty, score: score, stars: gameState.starBar.numStars, won: gameState.starBar.hasWon()});
+                }
+                if (level.daily) {
+                    gameState.dailyRecord = mmDaily.record(score, gameState.starBar.numStars);
+                    gameState.destruct();
+                    views.donelevel(gameState.starBar, level, gameState.dailyRecord);
+                    return;
                 }
                 gameon.getUser(function (user) {
                     user.saveScore(level.id, score);
@@ -462,6 +483,27 @@ var views = new (function () {
                 return Math.abs(number);
             };
 
+            function rejectEquation() {
+                var tiles = self.board.tiles.slice();
+                var a = tiles[0].number, b = tiles[2].number, c = tiles[4].number, op = tiles[1].operator;
+                var lhs = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : (b !== 0 ? a / b : NaN);
+                var shown = gameon.math.precisionRound(lhs, level.precision);
+                var sym = op === '*' ? '\u00d7' : op === '/' ? '\u00f7' : op === '-' ? '\u2212' : '+';
+                var msg = isFinite(lhs) && Math.abs(shown - lhs) < 0.00001 ?
+                    a + ' ' + sym + ' ' + b + ' = ' + shown + ', not ' + c :
+                    a + ' ' + sym + ' ' + b + ' does not make ' + c;
+                mmFeedback.bad(msg);
+                setTimeout(function () {
+                    if (gameState.destructed) return;
+                    for (var i = 0; i < tiles.length; i++) {
+                        var t = tiles[i];
+                        if (typeof t.oldY === 'undefined') continue;
+                        var main = gameState.board.getTile(t.oldY, t.oldX);
+                        if (main && main.selected) main.click();
+                    }
+                }, 650);
+            }
+
             function evalCurrentEquation() {
                 var tiles = self.board.tiles;
                 if (tiles.length === 5) {
@@ -504,6 +546,7 @@ var views = new (function () {
                 tileCopy.reRender();
                 if (self.isFull()) {
                     success = evalCurrentEquation();
+                    if (!success) rejectEquation();
                 }
                 if (success) {
 
@@ -524,6 +567,7 @@ var views = new (function () {
                     });
 
                     gameState.starBar.addMoveScoring(currentMovesScore);
+                    mmFeedback.good(currentMovesScore);
                     gameState.board.falldown(newTiles);
                     if (!level.time) {
                         gameState.endHandler.setMoves(gameState.endHandler.moves - 1);
@@ -583,10 +627,21 @@ var views = new (function () {
         construct();
         return gameState;
     };
-    self.donelevel = function (starBar, level) {
+    self.donelevel = function (starBar, level, daily) {
 
         $('.mm-background').html($('#donelevel').html());
         starBar.render('.mm-starbar');
+        if (daily) {
+            mmDaily.renderResult($('.mm-daily-result'), daily);
+            $('#mm-next-level').parent().hide();
+            $('#mm-replay').parent().removeClass('left').addClass('text-center');
+            $('#mm-replay').text('Retry daily').click(function () {
+                self.daily();
+            });
+            window.mmShare = {daily: daily};
+            gameon.loopSound(starBar.numStars >= 1 ? 'win' : 'score');
+            return;
+        }
 
         var $button = $('#mm-next-level');
         if (starBar.hasWon()) {
@@ -657,7 +712,123 @@ var views = new (function () {
     return self;
 })();
 
+var mmFeedback = (function () {
+    var timer = null;
+    var TIP_KEY = 'mm_tip_done';
+    function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+    function show(text, cls, ms) {
+        var $f = $('.mm-feedback');
+        $f.removeClass('mm-feedback--bad mm-feedback--good mm-feedback--tip').addClass(cls).text(text);
+        clearTimeout(timer);
+        if (ms) timer = setTimeout(function () { $f.text('').removeClass(cls); }, ms);
+    }
+    function pulse(cls) {
+        var $e = $('.mm-equation');
+        $e.removeClass('mm-eq-wrong mm-eq-good');
+        void ($e[0] && $e[0].offsetWidth);
+        $e.addClass(cls);
+        setTimeout(function () { $e.removeClass(cls); }, 600);
+    }
+    return {
+        intro: function (level) {
+            var op = level.formula[1];
+            var sym = op === '*' ? '\u00d7' : op === '/' ? '\u00f7' : op === '-' ? '\u2212' : '+';
+            if (level.daily) return show('Daily challenge: same starting board for everyone today. ' + level.numMoves + ' moves.', 'mm-feedback--tip', 0);
+            if (!store(TIP_KEY)) show('Tap two numbers, then their answer: \u25a1 ' + sym + ' \u25a1 = \u25a1', 'mm-feedback--tip', 0);
+        },
+        bad: function (msg) {
+            show(msg, 'mm-feedback--bad', 1800);
+            pulse('mm-eq-wrong');
+            if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+        },
+        good: function (points) {
+            store(TIP_KEY, '1');
+            show('+' + points + ' points', 'mm-feedback--good', 1200);
+            pulse('mm-eq-good');
+        }
+    };
+})();
+
+var mmDaily = (function () {
+    var KEY = 'mm_daily_v1';
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function today() { return dayKey(new Date()); }
+    function yesterday() { var d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); }
+    function load() {
+        try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+    }
+    function save(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+    function hash(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return h >>> 0;
+    }
+    function currentStreak(st) {
+        return st.last === today() || st.last === yesterday() ? (st.streak || 0) : 0;
+    }
+    var api = {
+        today: today,
+        rng: function (seed) {
+            var a = seed >>> 0;
+            return function () {
+                a = (a + 0x6D2B79F5) >>> 0;
+                var t = a;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        },
+        level: function () {
+            var base = null;
+            for (var i = 0; i < LEVELS.length; i++) {
+                if (LEVELS[i].formula[1] === '*' && LEVELS[i].numMoves) { base = LEVELS[i]; break; }
+            }
+            var lvl = $.extend(true, {}, base);
+            lvl.daily = true;
+            lvl.day = today();
+            lvl.seed = hash('mm-daily-' + lvl.day);
+            lvl.low = 1;
+            lvl.high = 30;
+            lvl.numMoves = 12;
+            lvl.time = 0;
+            lvl.starrating = [150, 220, 290, 360];
+            return lvl;
+        },
+        record: function (score, stars) {
+            var st = load(), t = today();
+            if (st.last !== t) {
+                st.streak = st.last === yesterday() ? (st.streak || 0) + 1 : 1;
+                st.last = t;
+                st.best = 0;
+                st.tries = 0;
+            }
+            st.tries = (st.tries || 0) + 1;
+            var isBest = score > (st.best || 0);
+            if (isBest) st.best = score;
+            st.longest = Math.max(st.longest || 0, st.streak);
+            save(st);
+            return {day: t, score: score, stars: stars, best: st.best, isBest: isBest, streak: st.streak, longest: st.longest, tries: st.tries};
+        },
+        renderMeta: function () {
+            var st = load(), s = currentStreak(st), $m = $('.mm-daily-meta');
+            if (st.last === today()) $m.text('Best today ' + st.best + ' \u00b7 ' + s + ' day streak');
+            else if (s) $m.text('Keep your ' + s + ' day streak');
+            else $m.text('New board every day');
+        },
+        renderResult: function ($el, r) {
+            $el.empty().removeAttr('hidden')
+                .append($('<h2/>').text('Daily challenge ' + r.day))
+                .append($('<p/>').text('Score ' + r.score + (r.isBest && r.tries > 1 ? ' \u00b7 new best today' : ' \u00b7 best today ' + r.best)))
+                .append($('<p class="mm-daily-streak"/>').text(r.streak + ' day streak' + (r.longest > r.streak ? ' \u00b7 longest ' + r.longest : '')))
+                .append($('<p class="mm-daily-next"/>').text('A new board unlocks at midnight.'));
+        }
+    };
+    return api;
+})();
+
 $(document).ready(function () {
+    mmDaily.renderMeta();
     $('.mm-hide-btn').click(function () {
         $(this).parent().hide();
     });

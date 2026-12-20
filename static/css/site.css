@@ -1,4 +1,4 @@
-.mm-logo__image{width:100%;max-width:503px;height:auto}
+.mm-logo__image{width:calc(100% - 24px);max-width:503px;height:auto}
 .mm-title{font-size:22px;line-height:1.3;font-weight:700;color:#1f2533;max-width:620px;margin:12px auto 6px;padding:0 16px}
 .mm-how{font-size:16px;line-height:1.5;color:#2b3142;max-width:560px;margin:0 auto;padding:10px 14px;background:rgba(255,255,255,.92);border-radius:10px}
 .mm-options-btn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 16px}
@@ -22,10 +22,40 @@
 .mm-hide-btn{display:none}
 .mm-responsivead-bottom:has(ins[data-ad-status=filled]) .mm-hide-btn{display:inline-block}
 @media (max-width:600px){.mm-how{margin:0 16px;font-size:15px}.mm-title{font-size:20px}}
-.mm-tt-promo{display:flex;align-items:center;gap:10px;max-width:420px;margin:12px auto;padding:8px 14px;background:#fff8e1;border:3px solid #ffb300;border-radius:18px;color:#1f2533;text-decoration:none;box-shadow:0 4px 0 #e08e00;text-align:left}
+.mm-tt-promo{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:calc(100% - 24px);max-width:420px;margin:12px auto;padding:8px 14px;background:#fff8e1;border:3px solid #ffb300;border-radius:18px;color:#1f2533;text-decoration:none;box-shadow:0 4px 0 #e08e00;text-align:left}
 .mm-tt-promo:hover,.mm-tt-promo:focus{color:#1f2533;text-decoration:none;background:#fff3c4}
 .mm-tt-promo__art{display:flex;flex:none}
 .mm-tt-promo__art img{width:44px;height:44px;object-fit:contain;margin-right:-10px}
 .mm-tt-promo__text b{display:block;font-size:20px}
 .mm-tt-promo__text small{display:block;font-size:14px;color:#4a5570}
-@media (max-width:360px){.mm-tt-promo{margin:10px 12px}.mm-tt-promo__art img{width:34px;height:34px}.mm-tt-promo__text b{font-size:18px}}
+@media (max-width:360px){.mm-tt-promo{margin:10px auto}.mm-tt-promo__art img{width:34px;height:34px}.mm-tt-promo__text b{font-size:18px}}
+.mm-daily-row{margin:10px 0 4px}
+.mm-daily-btn{min-width:240px;font-weight:700;line-height:1.2}
+.mm-daily-meta{display:block;font-size:13px;font-weight:400;opacity:.92;margin-top:3px}
+.mm-feedback{min-height:26px;max-width:420px;margin:8px auto 0;padding:0 8px;font-size:17px;font-weight:700;line-height:1.35;color:#1f2533}
+.mm-feedback:empty{visibility:hidden}
+.mm-feedback--tip{background:rgba(255,255,255,.92);border-radius:8px;padding:6px 10px}
+.mm-feedback--bad{color:#b3261e;background:rgba(255,255,255,.92);border-radius:8px}
+.mm-feedback--good{color:#1b6e2a;background:rgba(255,255,255,.92);border-radius:8px}
+.mm-equation.mm-eq-wrong table{animation:mm-shake .45s;box-shadow:0 0 0 3px #d93025}
+.mm-equation.mm-eq-good table{animation:mm-pop .35s;box-shadow:0 0 0 3px #2e7d32}
+@keyframes mm-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes mm-pop{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+.mm-daily-result{max-width:420px;width:calc(100% - 16px);margin:12px auto;padding:10px 14px;background:#fff;border:2px solid #1f6f8b;border-radius:12px;color:#1f2533}
+.mm-daily-result h2{font-size:20px;margin:0 0 6px;font-weight:700}
+.mm-daily-result p{margin:2px 0;font-size:17px}
+.mm-daily-streak{font-weight:700;color:#1f6f8b}
+.mm-daily-next{font-size:14px!important;color:#4a5570}
+@media (prefers-reduced-motion:reduce){.mm-equation.mm-eq-wrong table,.mm-equation.mm-eq-good table{animation:none}}
+@media (max-width:560px){
+.mm-hud{padding:0 8px}
+.mm-hud .gameon-level-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;max-width:min(94vw,420px);padding:4px 0 0 46px;min-height:44px}
+.mm-hud .mm-end-condition{float:none;margin:0;font-size:17px}
+.mm-hud .mm-volume{float:none;margin-left:auto}
+.mm-hud .clear{display:none}
+.mm-hud .mm-starbar{flex-basis:100%;margin:2px 0 4px}
+.mm-level td,.mm-equation td{width:calc(min(94vw,420px)/5);height:calc(min(94vw,420px)/5)}
+.mm-level .btn-lg,.mm-equation .btn-lg{width:calc(min(94vw,420px)/5 - 8px);height:calc(min(94vw,420px)/5 - 8px);font-size:26px;touch-action:manipulation}
+.mm-equation__operator{font-size:40px}
+}
+#mm-replay{width:auto;min-width:150px;padding-left:14px;padding-right:14px}
