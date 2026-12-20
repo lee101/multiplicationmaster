@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Multiplication Chart 1-12 - Free Printable Times Table Chart</title>
+    <meta name="description" content="Free printable multiplication chart from 1 x 1 to 12 x 12. Colourful times table grid with square numbers highlighted, tips for reading it, and a free practice game.">
+    <link rel="canonical" href="https://multiplicationmaster.com/multiplication-chart">
+    <meta property="og:title" content="Multiplication Chart 1-12 - Free Printable">
+    <meta property="og:description" content="Free printable 12 x 12 multiplication chart with tips and a free times tables game.">
+    <meta property="og:url" content="https://multiplicationmaster.com/multiplication-chart">
+    <meta property="og:image" content="https://multiplicationmaster.com/static/img/og-multiplication-master.jpg">
+    <link rel="icon" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png">
+    <link rel="stylesheet" href="{{ static_url }}/static/css/tables.css?v={{ static_v }}">
+    <script>window.th=window.th||function(){(th.q=th.q||[]).push(arguments)};window.__thConfig={siteId:'thw_Wi4QKT6dufmf87d1dp0W20KWiXm1NjpY'};</script>
+    <script async src="https://twohelixes.com/static/th.js"></script>
+    <script type="application/ld+json">{{ ld_json|safe }}</script>
+    <style>
+        .ch-wrap{background:#fff;border-radius:16px;padding:12px;box-shadow:0 4px 24px rgba(23,50,77,.12);overflow-x:auto}
+        .ch{border-collapse:separate;border-spacing:2px;margin:0 auto;font-variant-numeric:tabular-nums}
+        .ch th,.ch td{width:2.4em;height:2.1em;text-align:center;border-radius:6px;font-size:clamp(12px,2.6vw,18px)}
+        .ch th{background:#17324d;color:#fff;font-weight:800}
+        .ch td{background:#eef5fb}
+        .ch tr:nth-child(even) td{background:#f6fafd}
+        .ch tr td.sq{background:#ffe082;font-weight:800}
+        .ch tr td.hl{background:#c8e6c9}
+        .ch tr td.hl.sq{background:#a5d6a7}
+        @media(max-width:560px){.ch-wrap{padding:6px}.ch{width:100%;table-layout:fixed;border-spacing:1px}.ch th,.ch td{width:auto;height:1.9em;font-size:clamp(10px,3.1vw,16px);border-radius:3px}}
+        .ch-tools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+        .ch-tools a{text-decoration:none;display:inline-flex;align-items:center}
+        @media print{.tt-nav,.tt-sub,.ch-tools,.tt-seo,.tt-footer{display:none!important}.ch-wrap{box-shadow:none}body{background:#fff}.ch th,.ch td{font-size:16px}}
+    </style>
+</head>
+<body>
+<div class="tt-wrap">
+    <nav class="tt-nav" aria-label="Site">
+        <a href="/" title="Multiplication Master home"><img src="{{ static_url }}/static/img/multiplication-master-logo.png" width="114" height="40" alt="Multiplication Master"></a>
+        <a href="/times-tables">Practise online</a>
+    </nav>
+    <h1 class="tt-h1">Multiplication Chart 1&ndash;12</h1>
+    <p class="tt-sub">Tap a number to highlight its row and column. Square numbers are yellow.</p>
+    <div class="ch-tools">
+        <button class="tt-btn tt-btn--go" onclick="window.print()">🖨 Print chart</button>
+        <a class="tt-btn" href="/times-tables">▶ Practise with the game</a>
+        <a class="tt-btn" href="/times-tables/worksheet">📝 Worksheets</a>
+    </div>
+    <div class="ch-wrap">
+        <table class="ch" id="chart">
+            <caption class="visually-hidden">Multiplication table from 1 to 12</caption>
+            <tr><th scope="col">&times;</th>{% for c in range(1, 13) %}<th scope="col">{{ c }}</th>{% endfor %}</tr>
+            {% for r in range(1, 13) %}<tr><th scope="row">{{ r }}</th>{% for c in range(1, 13) %}<td data-r="{{ r }}" data-c="{{ c }}"{% if r == c %} class="sq"{% endif %}>{{ r * c }}</td>{% endfor %}</tr>
+            {% endfor %}
+        </table>
+    </div>
+    <section class="tt-seo">
+        <h2>How to read a multiplication chart</h2>
+        <p>Find the first number down the left side and the second number along the top. Follow the row and the column until they meet: that square is the answer. For 7 &times; 8, go down to 7 and across to 8 to find 56.</p>
+        <h2>Patterns to spot</h2>
+        <ul>
+            <li>The chart is symmetrical: 3 &times; 8 and 8 &times; 3 are both 24, so there are only 78 different facts to learn, not 144.</li>
+            <li>The yellow diagonal shows the square numbers: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144.</li>
+            <li>Every answer in the 5 column ends in 5 or 0, and every answer in the 10 column ends in 0.</li>
+            <li>The digits of each answer in the 9 column add up to 9 (up to 9 &times; 10).</li>
+        </ul>
+        <h2>Practise each times table</h2>
+        <ul class="tt-links">{% for t in range(1, 13) %}<li><a href="/times-tables/{{ t }}">{{ t }}&times; table</a></li>{% endfor %}</ul>
+    </section>
+    <footer class="tt-footer"><a href="/times-tables">Times tables trainer</a> <a href="/">Puzzle game</a> <a href="/privacy">Privacy</a></footer>
+</div>
+<script>
+(function () {
+  var t = document.getElementById('chart');
+  t.addEventListener('click', function (e) {
+    var td = e.target.closest('td'); if (!td) return;
+    var r = td.dataset.r, c = td.dataset.c;
+    [].forEach.call(t.querySelectorAll('td'), function (x) { x.classList.toggle('hl', x.dataset.r === r || x.dataset.c === c); });
+  });
+})();
+</script>
+</body>
+</html>

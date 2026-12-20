@@ -169,6 +169,17 @@ async def service_worker():
                     headers={'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/'})
 
 
+@app.get('/multiplication-chart', response_class=HTMLResponse)
+async def multiplication_chart(request: Request):
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "name": "Multiplication Chart 1-12", "url": "https://multiplicationmaster.com/multiplication-chart",
+         "educationalLevel": "Primary school", "learningResourceType": "Chart"},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Multiplication Master", "item": "https://multiplicationmaster.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Multiplication Chart", "item": "https://multiplicationmaster.com/multiplication-chart"}]}]}
+    return templates.TemplateResponse('chart.jinja2', get_template_values(request, ld_json=json.dumps(ld).replace("</", "<\\/")))
+
+
 @app.get('/times-tables', response_class=HTMLResponse)
 async def times_tables(request: Request):
     return _tables_response(request, tables_content.hub_page())

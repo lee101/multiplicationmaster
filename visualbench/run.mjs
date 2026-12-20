@@ -32,6 +32,7 @@ const STATES = [
   { name: "tt-result", path: "/times-tables/3", act: "ttTrainer.state().joined={}; document.querySelector('[data-act=go]').click(); (function loop(n){ if(!n) return; var s=document.querySelectorAll('.tt-eq span'); if(!s.length) return; var ans=+s[0].textContent*+s[2].textContent; var b=[].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v===ans}); if(b){b.click();} else { ans.toString().split('').forEach(function(d){document.querySelector('[data-k=\"'+d+'\"]').click()}); } setTimeout(function(){loop(n-1)},800); })(12)", wait: 11000 },
   { name: "tt-sprint", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click()" },
   { name: "tt-sprint-end", path: "/times-tables/4", act: "document.querySelector('[data-act=sprint]').click(); ttTrainer._endSprint()" },
+  { name: "chart", path: "/multiplication-chart", act: "document.querySelector('td[data-r=\"7\"][data-c=\"8\"]').click()" },
   { name: "worksheet", path: "/times-tables/7/worksheet" },
   { name: "tt-div-teach", path: "/times-tables/6", act: "var s=ttTrainer.state(); for(var k=1;k<=12;k++){s.facts[Math.min(6,k)+'x'+Math.max(6,k)]={b:4,n:5,c:5,w:0,t:0,ms:2000}} s.mode='choices'; var r=Math.random; Math.random=function(){return 0.1}; document.querySelector('[data-act=go]').click(); Math.random=r; var s2=document.querySelectorAll('.tt-eq span'); var ans=+s2[0].textContent/+s2[2].textContent; [].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v!==ans}).click()" },
   { name: "tt-report", path: "/times-tables", act: "ttTrainer.report()" },
@@ -70,7 +71,7 @@ for (const vp of VIEWPORTS) {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(BASE + st.path, { waitUntil: "load" });
     if (st.act) {
-      await page.waitForFunction(() => (window.views && window.jQuery) || window.ttTrainer);
+      await page.waitForFunction(() => (window.views && window.jQuery) || window.ttTrainer || document.getElementById('chart'));
       await page.evaluate(st.act);
       await page.waitForTimeout(st.wait || 600);
     }

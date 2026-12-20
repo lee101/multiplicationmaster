@@ -67,6 +67,7 @@
         </ul>
         {% endif %}
         <p><a class="tt-btn" href="{{ '/times-tables/%d/worksheet' % page.n if page.n else '/times-tables/worksheet' }}">🖨 Printable {{ '%d times table' % page.n if page.n else 'times tables' }} worksheet</a></p>
+        <p><a class="tt-btn" href="/multiplication-chart">📋 Printable multiplication chart 1&ndash;12</a></p>
         <h2>Practise another times table</h2>
         <ul class="tt-links">
             {% for t in range(1, 13) %}{% if t != page.n %}<li><a href="/times-tables/{{ t }}">{{ t }}&times; table</a></li>{% endif %}{% endfor %}

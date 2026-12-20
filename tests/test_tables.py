@@ -98,6 +98,14 @@ class TimesTablesPagesTest(unittest.TestCase):
         self.assertEqual(m['shortcuts'][0]['url'], '/times-tables')
         self.assertIn("serviceWorker.register('/sw.js')", self.client.get('/times-tables/4').text)
 
+    def test_multiplication_chart(self):
+        r = self.client.get('/multiplication-chart')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.text.count('<td data-r='), 144)
+        self.assertIn('data-c="12" class="sq">144</td>', r.text)
+        self.ld(r.text)
+        self.assertIn('multiplication-chart</loc>', self.client.get('/sitemap.xml').text)
+
     def test_numberling_assets_exist(self):
         root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'img', 'numberlings')
         for n in range(1, 13):
