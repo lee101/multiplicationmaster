@@ -127,3 +127,25 @@ test('third round of the day completes the daily goal with bonus coins', async (
   await page.locator('[data-act=hub]').click();
   await expect(page.locator('.tt-chip--done')).toContainText('3/3 today');
 });
+
+test('streak freeze can be bought with coins and saves a missed day', async ({ page }) => {
+  await page.goto('/times-tables');
+  const p = (n) => (n < 10 ? '0' : '') + n;
+  const fmt = (d) => d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  const twoDaysAgo = fmt(new Date(Date.now() - 2 * 864e5));
+  await page.evaluate((last) => {
+    localStorage.setItem('mm_tt_v1', JSON.stringify({ v: 1, facts: {}, coins: 35, days: {}, streak: { last, count: 5, best: 5 }, mode: 'auto', mute: true, rounds: 4 }));
+  }, twoDaysAgo);
+  await page.reload();
+  await expect(page.locator('.tt-stats')).toContainText('0 days');
+  await page.locator('[data-act=buy-freeze]').click();
+  await expect(page.locator('.tt-stats')).toContainText('5 days');
+  await expect(page.locator('[data-act=buy-freeze]')).toBeDisabled();
+  // Playing today continues the streak, consuming the freeze.
+  await page.locator('.tt-card[data-table="2"]').click();
+  await answerCurrent(page, true);
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('mm_tt_v1')));
+  expect(st.streak.count).toBe(6);
+  expect(st.freezes).toBe(0);
+  expect(st.coins).toBeGreaterThanOrEqual(5);
+});

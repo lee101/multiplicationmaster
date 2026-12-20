@@ -24,6 +24,7 @@ const STATES = [
   { name: "level-mult", path: "/", act: "window.__gs = views.level(LEVELS.findIndex(function(l){return l.formula[1]==='*'})+1)" },
   { name: "donelevel", path: "/", act: "window.__gs = views.level(1); window.__gs.endHandler.gameOver()" },
   { name: "tt-hub", path: "/times-tables" },
+  { name: "tt-hub-shop", path: "/times-tables", act: "var s=ttTrainer.state(); s.coins=64; s.freezes=1; ttTrainer.hub(); window.scrollTo(0, document.querySelector('.tt-shop').offsetTop-300)" },
   { name: "tt-7", path: "/times-tables/7" },
   { name: "tt-play", path: "/times-tables/7", act: "document.querySelector('[data-act=go]').click()" },
   { name: "tt-teach", path: "/times-tables/7", act: "document.querySelector('[data-act=go]').click(); var s=document.querySelectorAll('.tt-eq span'); var ans=+s[0].textContent*+s[2].textContent; [].find.call(document.querySelectorAll('.tt-choice'),function(b){return +b.dataset.v!==ans}).click()" },

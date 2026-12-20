@@ -12,6 +12,8 @@
   var SPRINT_MS = 60000;
   var DAILY_GOAL = 3;
   var DAILY_BONUS = 10;
+  var FREEZE_COST = 30;
+  var FREEZE_MAX = 2;
   var GOLD_PCT = 90;
   // Order to introduce multipliers within a table: easy anchors first.
   var INTRO = [1, 2, 10, 5, 3, 4, 11, 6, 9, 8, 7, 12];
@@ -65,7 +67,11 @@
     day.q++; if (ok) day.c++; day.ms += Math.min(ms, 30000);
     st.days[d] = day;
     if (st.streak.last !== d) {
-      st.streak.count = st.streak.last && dayDiff(st.streak.last, d) === 1 ? st.streak.count + 1 : 1;
+      var gap = st.streak.last ? dayDiff(st.streak.last, d) : 0;
+      var fr = st.freezes || 0;
+      if (gap === 1) st.streak.count++;
+      else if (gap > 1 && fr >= gap - 1) { st.freezes = fr - (gap - 1); st.streak.count++; st.streak.saved = d; }
+      else st.streak.count = 1;
       st.streak.last = d;
       st.streak.best = Math.max(st.streak.best || 0, st.streak.count);
     }
@@ -156,7 +162,23 @@
     for (var d in st.days) { q += st.days[d].q; c += st.days[d].c; ms += st.days[d].ms; days++; }
     return { q: q, c: c, ms: ms, days: days };
   }
-  function streakNow() { return st.streak.last && dayDiff(st.streak.last, today()) <= 1 ? st.streak.count : 0; }
+  function streakNow() {
+    if (!st.streak.last) return 0;
+    var gap = dayDiff(st.streak.last, today());
+    return gap <= 1 || (st.freezes || 0) >= gap - 1 ? st.streak.count : 0;
+  }
+  function shopHtml() {
+    var fr = st.freezes || 0, can = st.coins >= FREEZE_COST && fr < FREEZE_MAX;
+    return '<div class="tt-shop"><span class="tt-shop__item">🧊 <b>Streak freeze</b> <small>keeps your 🔥 streak safe if you miss a day · you have ' + fr + '/' + FREEZE_MAX + '</small></span>' +
+      '<button class="tt-btn tt-btn--buy" data-act="buy-freeze"' + (can ? '' : ' disabled') + '>' + FREEZE_COST + ' 🪙</button></div>';
+  }
+  function buyFreeze() {
+    if (st.coins < FREEZE_COST || (st.freezes || 0) >= FREEZE_MAX) return;
+    st.coins -= FREEZE_COST; st.freezes = (st.freezes || 0) + 1; save();
+    track('tt_buy_freeze', { freezes: st.freezes });
+    sfx.win(); live('Streak freeze bought.');
+    hub();
+  }
 
   // ---------- views ----------
   var preset = parseInt(app.getAttribute('data-table'), 10) || 0;
@@ -167,7 +189,7 @@
     var h = '<div class="tt-hub">';
     h += '<div class="tt-stats" role="list">' +
       '<span role="listitem" class="tt-chip" title="Coins">🪙 <b>' + st.coins + '</b></span>' +
-      '<span role="listitem" class="tt-chip" title="Days in a row">🔥 <b>' + sk + '</b> day' + (sk === 1 ? '' : 's') + '</span>' +
+      '<span role="listitem" class="tt-chip" title="Days in a row">🔥 <b>' + sk + '</b> day' + (sk === 1 ? '' : 's') + ((st.freezes || 0) ? ' 🧊' + st.freezes : '') + '</span>' +
       '<span role="listitem" class="tt-chip" title="Numberlings found">⭐ <b>' + countJoined() + '</b>/12</span>' +
       '<span role="listitem" class="tt-chip' + (roundsToday() >= DAILY_GOAL ? ' tt-chip--done' : '') + '" title="Daily goal: ' + DAILY_GOAL + ' rounds">🎯 <b>' + Math.min(roundsToday(), DAILY_GOAL) + '</b>/' + DAILY_GOAL + ' today</span>' +
       '</div>';
@@ -186,6 +208,7 @@
     h += '</div>';
     h += '<div class="tt-actions tt-actions--row"><button class="tt-btn" data-act="report">📊 Progress report</button>' +
       '<button class="tt-btn" data-act="settings">⚙️ Settings</button></div>';
+    h += '<h2 class="tt-h2">Shop</h2>' + shopHtml();
     if (tot.q) h += '<p class="tt-muted">' + tot.q + ' questions answered · ' + Math.round(100 * tot.c / tot.q) + '% correct</p>';
     h += '</div>';
     app.innerHTML = h;
@@ -193,6 +216,7 @@
     app.querySelector('[data-act=sprint]').onclick = function () { sprint(sprintTables(), 'mix'); };
     app.querySelector('[data-act=report]').onclick = report;
     app.querySelector('[data-act=settings]').onclick = settings;
+    app.querySelector('[data-act=buy-freeze]').onclick = buyFreeze;
     [].forEach.call(app.querySelectorAll('.tt-card'), function (b) {
       b.onclick = function () { play([+b.getAttribute('data-table')]); };
     });

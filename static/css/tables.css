@@ -146,3 +146,8 @@ a{color:#1f5a8f}
 .tt-bar--time span{background:linear-gradient(90deg,#ff8f00,#ffca28);transition:width .2s linear}
 .tt-score{margin:6px 0 0}.tt-score b{display:block;font-size:72px;line-height:1;color:#e65100}.tt-score span{color:var(--tt-muted)}
 .tt-goal{background:#e3f6e8;border:2px solid #81c784;border-radius:14px;padding:8px 12px;margin:10px auto;max-width:420px;font-weight:700}
+.tt-shop{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#eef7fd;border:2px solid #b3dcf5;border-radius:16px;padding:8px 12px;max-width:520px;margin:6px auto}
+.tt-shop__item small{display:block;color:var(--tt-muted);font-size:14px}
+.tt-btn--buy{flex:none;background:#0277bd;border-color:#01579b;color:#fff}
+.tt-btn--buy:hover{background:#0288d1;border-color:#01579b}
+.tt-btn:disabled{opacity:.45;cursor:not-allowed}
