@@ -32,6 +32,16 @@
     <h1 class="tt-h1">{{ page.h1 }}</h1>
     <p class="tt-sub">{% if page.n %}Practise {{ page.n }} &times; 1 to {{ page.n }} &times; 12. It adapts to your child.{% else %}Adaptive practice for the 1 to 12 times tables{% endif %}</p>
     <main id="tt-app" data-table="{{ page.n }}">
+        {% if page.n %}{# Server-rendered first paint; tables.js re-renders with saved progress. #}
+        <div class="tt-start">
+            <img class="tt-hero tt-locked" src="{{ static_url }}/static/img/numberlings/n{{ page.n }}.webp" alt="Locked Numberling" width="256" height="256" fetchpriority="high">
+            <h2 class="tt-h2">{{ page.n }} times table</h2>
+            <p class="tt-story">A shy Numberling lives in the {{ page.n }} times table. Fill the ring to 40% to make friends.</p>
+            <div class="tt-bar" aria-hidden="true"><span style="width:0%"></span></div>
+            <p class="tt-muted">0% mastered</p>
+            <div class="tt-actions"><button class="tt-btn tt-btn--go tt-btn--xl" disabled>&#9654; Start {{ page.n }}&times; practice</button></div>
+        </div>
+        {% endif %}
         <noscript><p class="tt-muted">Please turn on JavaScript to play the times tables game.</p></noscript>
     </main>
     <div id="tt-live" class="visually-hidden" aria-live="polite"></div>
