@@ -185,3 +185,21 @@ test('trainer keeps working offline after the first visit', async ({ page, conte
   await expect(page.locator('h1')).toHaveText('3 Times Table Game');
   await context.setOffline(false);
 });
+
+test('progress link moves progress to another device', async ({ page, browser, baseURL }) => {
+  await page.goto('/times-tables/7');
+  await page.locator('[data-act=go]').click();
+  for (let i = 0; i < 10; i++) { await expect(page.locator('#tt-ans')).toHaveText('?'); await answerCurrent(page, true); }
+  await expect(page.locator('.tt-result')).toBeVisible();
+  const m7 = await page.evaluate(() => window.ttTrainer.mastery(7));
+  await page.locator('[data-act=report]').click();
+  const link = await page.locator('.tt-share__url').inputValue();
+  expect(link).toMatch(/\/times-tables#p=1~[-0-5]{78}~/);
+  const ctx2 = await browser.newContext();
+  const p2 = await ctx2.newPage();
+  p2.once('dialog', (d) => d.accept());
+  await p2.goto(link);
+  await expect(p2.locator('.tt-card[data-table="7"]')).toHaveAttribute('aria-label', new RegExp(`7 times table, ${m7} percent`));
+  expect(p2.url()).not.toContain('#p=');
+  await ctx2.close();
+});

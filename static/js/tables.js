@@ -606,17 +606,51 @@
       var m = mastery(t);
       h += '<div class="tt-progress__row"><span class="tt-progress__lab">' + t + '×</span><div class="tt-bar" role="progressbar" aria-valuenow="' + m + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + t + ' times table mastery"><span style="width:' + m + '%"></span></div><span class="tt-progress__pct">' + m + '%</span></div>';
     }
-    h += '</div><p class="tt-muted">Progress is saved on this device only. No account or personal data is collected.</p>' +
+    h += '</div><h3>Share or move progress</h3><p class="tt-muted">Progress is saved on this device only. No account or personal data is collected. ' +
+      'Open this link on another device to copy the progress there, or send it to a teacher.</p>' +
+      '<div class="tt-share"><input class="tt-share__url" readonly aria-label="Progress link" value="' + esc(progressLink()) + '">' +
+      '<button class="tt-btn" data-act="copy">Copy link</button></div>' +
       '<button class="tt-btn tt-btn--ghost" data-act="reset">Reset progress</button></div>';
     app.innerHTML = h;
     app.querySelector('[data-act=back]').onclick = function () { preset ? startScreen(preset) : hub(); };
     app.querySelector('[data-act=print]').onclick = function () { window.print(); };
+    app.querySelector('[data-act=copy]').onclick = function () {
+      var inp = app.querySelector('.tt-share__url'), btn = this;
+      inp.select();
+      var done = function () { btn.textContent = 'Copied!'; track('tt_progress_link_copy', {}); };
+      if (navigator.clipboard) navigator.clipboard.writeText(inp.value).then(done, function () { document.execCommand('copy'); done(); });
+      else { document.execCommand('copy'); done(); }
+    };
     var dr = app.querySelector('[data-act=drill]');
     if (dr) dr.onclick = function () { drill(tricky); };
     app.querySelector('[data-act=reset]').onclick = function () {
       if (confirm('Reset all times tables progress on this device?')) { var mute = st.mute; st = blank(); st.mute = mute; save(); hub(); }
     };
     track('tt_report_view', { q: tot.q });
+  }
+  // Progress link: one char per fact (78 unique facts), '-' = not tried, '0'-'5' = level.
+  function encodeProgress() {
+    var f = '';
+    for (var a = 1; a <= 12; a++) for (var b = a; b <= 12; b++) { var x = st.facts[a + 'x' + b]; f += x && x.n ? x.b : '-'; }
+    var j = 0; for (var t = 1; t <= 12; t++) if (joined(t)) j |= 1 << t;
+    return '1~' + f + '~' + st.coins.toString(36) + '~' + j.toString(36) + '~' + (st.streak.best || 0).toString(36);
+  }
+  function progressLink() { return location.origin + '/times-tables#p=' + encodeProgress(); }
+  function importProgress(code) {
+    var p = code.split('~');
+    if (p[0] !== '1' || !/^[-0-5]{78}$/.test(p[1] || '')) return false;
+    var i = 0;
+    for (var a = 1; a <= 12; a++) for (var b = a; b <= 12; b++) {
+      var ch = p[1][i++]; if (ch === '-') continue;
+      var k = a + 'x' + b, cur = st.facts[k], lvl = +ch;
+      if (!cur || cur.b < lvl) st.facts[k] = { b: lvl, n: Math.max(1, cur ? cur.n : 0), c: cur ? cur.c : lvl, w: cur ? cur.w : 0, t: Date.now() - 864e5, ms: cur ? cur.ms : 3000 };
+    }
+    st.coins = Math.max(st.coins, parseInt(p[2], 36) || 0);
+    var j = parseInt(p[3], 36) || 0; st.joined = st.joined || {};
+    for (var t = 1; t <= 12; t++) if (j & (1 << t)) st.joined[t] = 1;
+    st.streak.best = Math.max(st.streak.best || 0, parseInt(p[4], 36) || 0);
+    save();
+    return true;
   }
   function kpi(v, l) { return '<div class="tt-kpi"><b>' + v + '</b><span>' + l + '</span></div>'; }
   function drill(list) {
@@ -643,7 +677,15 @@
   }
 
   // Expose a tiny API for tests and the home page.
-  window.ttTrainer = { state: function () { return st; }, mastery: mastery, play: play, sprint: sprint, _endSprint: function () { if (round) round.end = Date.now(); }, hub: hub, report: report, _pickRound: pickRound, _choices: choices };
+  window.ttTrainer = { state: function () { return st; }, link: progressLink, mastery: mastery, play: play, sprint: sprint, _endSprint: function () { if (round) round.end = Date.now(); }, hub: hub, report: report, _pickRound: pickRound, _choices: choices };
 
+  var hm = /[#&]p=([^&]+)/.exec(location.hash);
+  if (hm) {
+    var code = decodeURIComponent(hm[1]);
+    history.replaceState(null, '', location.pathname);
+    if (confirm('Load the times tables progress from this link? It will be merged with the progress on this device.')) {
+      track('tt_progress_import', { ok: importProgress(code) });
+    }
+  }
   if (preset) startScreen(preset); else hub();
 })();
