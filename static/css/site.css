@@ -1,4 +1,4 @@
-.mm-logo__image{width:100%;max-width:503px;height:auto}
+.mm-logo__image{width:calc(100% - 24px);max-width:503px;height:auto}
 .mm-title{font-size:22px;line-height:1.3;font-weight:700;color:#1f2533;max-width:620px;margin:12px auto 6px;padding:0 16px}
 .mm-how{font-size:16px;line-height:1.5;color:#2b3142;max-width:560px;margin:0 auto;padding:10px 14px;background:rgba(255,255,255,.92);border-radius:10px}
 .mm-options-btn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 16px}
