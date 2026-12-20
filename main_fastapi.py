@@ -6,36 +6,105 @@ import urllib.parse
 import uuid
 
 from fastapi import FastAPI, Request, Depends, Cookie
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from starlette.types import ASGIApp, Receive, Scope, Send
 from sqlalchemy.orm import Session
 import logging
 
 import fixtures
 from ws import ws
 from database import init_db, get_db
+from static_version import STATIC_V
 from gameon.models.models import User, Score, Achievement
 from gameon.gameon_utils import GameOnUtils
 
-app = FastAPI()
+DEV = os.environ.get('DEV', 'false').lower() == 'true'
+STATIC_URL = '' if DEV else os.environ.get('STATIC_URL', 'https://multiplicationmasterstatic.multiplicationmaster.com')
+
+
+class CachedStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code == 200 and "cache-control" not in resp.headers:
+            qs = scope.get("query_string", b"")
+            resp.headers["Cache-Control"] = (
+                "public, max-age=31536000, immutable" if b"v=" in qs else "public, max-age=86400"
+            )
+        return resp
+
+
+class HeadToGetMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] == "http" and scope["method"] == "HEAD":
+            head_scope = dict(scope, method="GET")
+
+            async def send_no_body(message):
+                if message["type"] == "http.response.body":
+                    await send({"type": "http.response.body", "body": b"", "more_body": False})
+                else:
+                    await send(message)
+
+            await self.app(head_scope, receive, send_no_body)
+            return
+        await self.app(scope, receive, send)
+
+
+app = FastAPI(redirect_slashes=False)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(HeadToGetMiddleware)
+
+from seo_extra import build_router as seo_router
+from seo_config import CFG as SEO_CFG
+app.include_router(seo_router(SEO_CFG))
 
 from blog import router as blog_router
 app.include_router(blog_router)
+
+from fastapi.responses import RedirectResponse as _Redir
+
+@app.middleware("http")
+async def legacy_domain_redirect(request, call_next):
+    host = request.headers.get("host", "").split(":")[0].lower()
+    if host in ("multiplicationmaster.v5games.com", "www.multiplicationmaster.com"):
+        url = "https://multiplicationmaster.com" + request.url.path
+        if request.url.query:
+            url += "?" + request.url.query
+        return _Redir(url, status_code=301)
+    return await call_next(request)
 templates = Jinja2Templates(directory=".")
 templates.env.loader.searchpath.append("templates")
+templates.env.loader.searchpath.append("gameon")
 
 @app.on_event("startup")
 async def startup_event():
     init_db()
 
-def get_or_create_user(request: Request, response: Response, db: Session) -> User:
+@app.middleware("http")
+async def attach_user_cookie(request: Request, call_next):
+    response = await call_next(request)
+    wsuser = getattr(request.state, 'wsuser', None)
+    if wsuser:
+        # Handlers return their own Response objects; the cookie must be set here.
+        response.set_cookie('wsuser', wsuser, max_age=15724800, httponly=True, samesite='lax')
+    if request.url.path.startswith('/gameon/') and not request.url.path.startswith('/gameon/static'):
+        response.headers['Cache-Control'] = 'no-store'
+    elif response.status_code == 200 and response.headers.get('content-type', '').startswith('text/html') and 'Cache-Control' not in response.headers:
+        response.headers['Cache-Control'] = "public, max-age=60, s-maxage=600, stale-while-revalidate=86400, stale-if-error=86400"
+    return response
+
+def get_or_create_user(request: Request, db: Session) -> User:
     wsuser = request.cookies.get('wsuser')
     if not wsuser:
         wsuser = str(uuid.uuid4())
-        response.set_cookie('wsuser', wsuser, max_age=15724800)
+        request.state.wsuser = wsuser
 
-    user = User.byExternalId(db, wsuser)
+    user = User.byExternalId(wsuser, session=db)
     if not user:
         user = User(external_id=wsuser, cookie_user=1)
         db.add(user)
@@ -43,8 +112,8 @@ def get_or_create_user(request: Request, response: Response, db: Session) -> Use
         db.refresh(user)
     return user
 
-app.mount("/gameon/static", StaticFiles(directory="gameon/static"), name="gameon_static")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/gameon/static", CachedStaticFiles(directory="gameon/static"), name="gameon_static")
+app.mount("/static", CachedStaticFiles(directory="static"), name="static")
 
 def get_template_values(request: Request, **kwargs):
     return {
@@ -58,6 +127,8 @@ def get_template_values(request: Request, **kwargs):
         'host_url': f"{request.url.scheme}://{request.url.netloc}",
         'path': request.url.path,
         'urlencode': urllib.parse.quote_plus,
+        'static_url': STATIC_URL,
+        'static_v': STATIC_V,
         **kwargs
     }
 
@@ -82,9 +153,17 @@ async def contact(request: Request):
     return templates.TemplateResponse('contact.jinja2', get_template_values(request))
 
 @app.get('/sitemap')
+@app.get('/sitemap.xml')
 async def sitemap(request: Request):
     content = templates.get_template('sitemap.xml').render(get_template_values(request))
     return Response(content=content, media_type='text/xml')
+
+@app.get('/robots.txt')
+async def robots(request: Request):
+    return Response(
+        content=f"User-agent: *\nDisallow:\nSitemap: https://{request.url.netloc}/sitemap.xml\n",
+        media_type='text/plain'
+    )
 
 @app.get('/favicon.ico')
 async def favicon():
@@ -100,14 +179,25 @@ async def manifest():
         "icons": [{"src": "/static/img/multiplication-master-icon-bg128.png", "sizes": "128x128", "type": "image/png"}]
     })
 
+@app.get('/ping')
+async def ping():
+    return JSONResponse({'status': 'ok'})
+
 @app.get('/{url:path}/')
 async def remove_trailing_slash(url: str):
+    if not url:
+        return RedirectResponse(url='/')
     return RedirectResponse(url=f'/{url}')
 
 # Gameon API routes
+@app.get('/gameon/tests', response_class=HTMLResponse)
+async def gameon_tests(request: Request):
+    return templates.TemplateResponse('gameon/templates/tests.jinja2', get_template_values(request))
+
+
 @app.get('/gameon/getuser')
-async def get_user(request: Request, response: Response, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def get_user(request: Request, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     return JSONResponse({
         'id': user.id,
         'gold': user.gold,
@@ -120,65 +210,65 @@ async def get_user(request: Request, response: Response, db: Session = Depends(g
     })
 
 @app.get('/gameon/savescore')
-async def save_score(request: Request, response: Response, score: int, game_mode: int, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_score(request: Request, score: int, game_mode: int, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     s = Score(user_id=user.id, score=score, game_mode=game_mode)
     db.add(s)
     db.commit()
     return 'success'
 
 @app.get('/gameon/deleteallscores')
-async def delete_all_scores(request: Request, response: Response, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def delete_all_scores(request: Request, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     for s in user.scores:
         db.delete(s)
     db.commit()
     return 'success'
 
 @app.get('/gameon/saveachievement')
-async def save_achievement(request: Request, response: Response, type: int, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_achievement(request: Request, type: int, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     a = Achievement(user_id=user.id, type=type)
     db.add(a)
     db.commit()
     return 'success'
 
 @app.get('/gameon/isgold')
-async def is_gold(request: Request, response: Response, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def is_gold(request: Request, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     return 'success' if user.gold else ''
 
 @app.get('/gameon/makegold')
-async def make_gold(request: Request, response: Response, reverse: bool = False, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def make_gold(request: Request, reverse: bool = False, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     user.gold = 0 if reverse else 1
     db.commit()
     return 'success' if reverse else RedirectResponse(url='/')
 
 @app.get('/gameon/savevolume')
-async def save_volume(request: Request, response: Response, volume: float, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_volume(request: Request, volume: float, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     user.volume = volume
     db.commit()
     return 'success'
 
 @app.get('/gameon/savemute')
-async def save_mute(request: Request, response: Response, mute: int, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_mute(request: Request, mute: int, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     user.mute = mute
     db.commit()
     return 'success'
 
 @app.get('/gameon/savelevelsunlocked')
-async def save_levels_unlocked(request: Request, response: Response, levels_unlocked: int, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_levels_unlocked(request: Request, levels_unlocked: int, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     user.levels_unlocked = levels_unlocked
     db.commit()
     return 'success'
 
 @app.get('/gameon/savedifficultiesunlocked')
-async def save_difficulties_unlocked(request: Request, response: Response, difficulties_unlocked: int, db: Session = Depends(get_db)):
-    user = get_or_create_user(request, response, db)
+async def save_difficulties_unlocked(request: Request, difficulties_unlocked: int, db: Session = Depends(get_db)):
+    user = get_or_create_user(request, db)
     user.difficulties_unlocked = difficulties_unlocked
     db.commit()
     return 'success'

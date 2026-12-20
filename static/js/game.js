@@ -1,7 +1,8 @@
+var S = window.STATIC_URL || '';
 var mainTheme = 'mm-theme';
-gameon.loadSound(mainTheme, '/gameon/static/music/multiplication-master-theme1.mp3');
-gameon.loadSound('score', '/gameon/static/music/star.mp3');
-gameon.loadSound('win', '/gameon/static/music/winning-level.mp3');
+gameon.loadSound(mainTheme, S + '/gameon/static/music/multiplication-master-theme1.mp3');
+gameon.loadSound('score', S + '/gameon/static/music/star.mp3');
+gameon.loadSound('win', S + '/gameon/static/music/winning-level.mp3');
 
 function inIframe () {
     try {
@@ -90,9 +91,14 @@ var views = new (function () {
                 return output.join('');
             }
         };
-        var tiles = [];
         var levels = DIFFICULTY_TO_LEVELS_MAP[difficulty];
+        levelsSelf.levelsList = levels;
+        $('.mm-background').html($('#levels').html());
+        $('.back-btn').click(function () {
+            views.difficulties();
+        });
         gameon.getUser(function (user) {
+            var tiles = [];
             var highScores = user.getHighScores();
 
             for (var i = 0; i < levels.length; i++) {
@@ -107,13 +113,8 @@ var views = new (function () {
                 }
                 tiles.push(tile);
             }
-        });
-        levelsSelf.levelsList = levels;
-        levelsSelf.board = new gameon.Board(5, 5, tiles);
-        $('.mm-background').html($('#levels').html());
-        levelsSelf.board.render('.mm-levels');
-        $('.back-btn').click(function () {
-            views.difficulties();
+            levelsSelf.board = new gameon.Board(5, 5, tiles);
+            levelsSelf.board.render('.mm-levels');
         });
         return levelsSelf;
     };
@@ -137,7 +138,11 @@ var views = new (function () {
             gameState.board.render('.mm-level');
             gameState.destruct = function () {
                 if (gameState.clock) {
-                    gameState.clock.reset();
+                    if (typeof gameState.clock.destroy === 'function') {
+                        gameState.clock.destroy();
+                    } else {
+                        gameState.clock.reset();
+                    }
                 }
                 gameon.cleanBoards();
                 gameon.pauseSound(mainTheme);
@@ -159,19 +164,15 @@ var views = new (function () {
         }
 
         gameState.solve = function (i, params) {
-            var pIdx = 0;
             var equation = level.solutions[i];
-            var pluggedEquation = '';
-            for (var j = 0; j < equation.length; j++) {
-                var term = equation[j];
-                if (term[0] === 'x') {
-                    pluggedEquation += '(' + params[pIdx++] + ')';
-                }
-                else {
-                    pluggedEquation += term;
-                }
+            if (equation.length === 3) {
+                var a = params[0], b = params[1], op = equation[1];
+                if (op === '+') return a + b;
+                if (op === '-') return a - b;
+                if (op === '*') return a * b;
+                if (op === '/') return b !== 0 ? a / b : NaN;
             }
-            return eval(pluggedEquation);
+            return NaN;
         };
 
         gameState.initialBoardTiles = function () {
@@ -356,6 +357,19 @@ var views = new (function () {
             self.number = gameon.math.precisionRound(n, level.precision);//gameon.math.numberBetween(1, 9);
             self.selected = false;
 
+            function syncTileClass() {
+                var $el = gameState.board && gameState.board.getRenderedTile(self.yPos, self.xPos);
+                if ($el && $el.length) {
+                    var $btn = $el.is('button') ? $el : $el.find('button').first();
+                    if ($btn.length) {
+                        $btn.toggleClass('btn-warning', !!self.selected)
+                            .toggleClass('btn-danger', !self.selected);
+                        return;
+                    }
+                }
+                self.reRender();
+            }
+
             self.click = function () {
                 self.selected = !self.selected;
                 if (self.selected) {
@@ -365,13 +379,12 @@ var views = new (function () {
                     }
                     var hasWorked = gameState.equation.addTile(self.yPos, self.xPos, self);
                     if (!hasWorked) {
-                        self.reRender();
+                        syncTileClass();
                     }
                 }
                 else {
                     gameState.equation.removeTile(self.yPos, self.xPos, self);
-                    self.reRender();
-
+                    syncTileClass();
                 }
             };
 
@@ -449,6 +462,22 @@ var views = new (function () {
                 return Math.abs(number);
             };
 
+            function evalCurrentEquation() {
+                var tiles = self.board.tiles;
+                if (tiles.length === 5) {
+                    var a = tiles[0].number, b = tiles[2].number, c = tiles[4].number;
+                    var op1 = tiles[1].operator, op2 = tiles[3].operator;
+                    if (typeof a !== 'number' || typeof b !== 'number' || typeof c !== 'number') return false;
+                    var lhs = NaN;
+                    if (op1 === '+') lhs = a + b;
+                    else if (op1 === '-') lhs = a - b;
+                    else if (op1 === '*') lhs = a * b;
+                    else if (op1 === '/') lhs = b !== 0 ? a / b : NaN;
+                    if (op2 === '=') return Math.abs(lhs - c) < 0.00001;
+                }
+                return false;
+            }
+
             self.addTile = function (y, x, tile) {
                 var success = false;
                 //find new tile pos
@@ -460,35 +489,41 @@ var views = new (function () {
                         break;
                     }
                 }
-                // Deep copy
-                var tileCopy = jQuery.extend(true, {}, tile);
-
-                tileCopy.oldY = y;
-                tileCopy.oldX = x;
+                var numVal = tile.number;
+                var tileCopy = {
+                    number: numVal,
+                    selected: true,
+                    oldY: y,
+                    oldX: x,
+                    click: tile.click,
+                    render: function () {
+                        return '<button type="button" class="btn btn-warning btn-lg">' + numVal + '</button>';
+                    }
+                };
                 self.board.setTile(0, newTilePos, tileCopy);
                 tileCopy.reRender();
-                var tolerance = 0.00001;
-                success = Math.abs(eval(self.getFormula())) < tolerance;
+                if (self.isFull()) {
+                    success = evalCurrentEquation();
+                }
                 if (success) {
 
                     var currentMovesScore = 0;
                     var totalNumTilesDeleted = 0;
                     for (var i = 0; i < tiles.length; i++) {
-                        var tile = tiles[i];
-                        if (typeof tile['getOperator'] === 'undefined') {
-                            currentMovesScore += self.getScore(tile.number);
-                            gameState.setTileDeleted(tile.oldY, tile.oldX);
+                        var t = tiles[i];
+                        if (typeof t['getOperator'] === 'undefined') {
+                            currentMovesScore += self.getScore(t.number);
+                            gameState.setTileDeleted(t.oldY, t.oldX);
                             totalNumTilesDeleted++;
                         }
                     }
                     var newTiles = gameState.newBoardTiles(totalNumTilesDeleted);
 
-                    self.board.removeWhere(function (tile) {
-                        return typeof tile['getOperator'] === 'undefined';
+                    self.board.removeWhere(function (t) {
+                        return typeof t['getOperator'] === 'undefined';
                     });
 
                     gameState.starBar.addMoveScoring(currentMovesScore);
-                    gameState.board.render();
                     gameState.board.falldown(newTiles);
                     if (!level.time) {
                         gameState.endHandler.setMoves(gameState.endHandler.moves - 1);

@@ -1,6 +1,6 @@
 (function () {
     "use strict";
-    var SITE = 'https://multiplicationmaster.v5games.com/';
+    var SITE = 'https://multiplicationmaster.com/';
     function shareText() {
         var s = window.mmShare;
         return s ? 'I scored ' + s.score + ' points' + (s.stars ? ' and ' + s.stars + ' star' + (s.stars > 1 ? 's' : '') : '') +
@@ -34,10 +34,15 @@
     });
 })();
 (function () {
-    function sweep() {
-        var chips = document.querySelectorAll('.google-anno-sc,.google-anno-skip');
-        for (var i = 0; i < chips.length; i++) chips[i].parentNode && chips[i].parentNode.removeChild(chips[i]);
-        var w = document.querySelectorAll('.google-anno,.google-anno-t,.google-anno-wrapper');
+    function cleanEl(root) {
+        if (!root || root.nodeType !== 1) return;
+        var chips = root.matches && root.matches('.google-anno-sc,.google-anno-skip')
+            ? [root] : root.querySelectorAll('.google-anno-sc,.google-anno-skip');
+        for (var i = 0; i < chips.length; i++) {
+            if (chips[i].parentNode) chips[i].parentNode.removeChild(chips[i]);
+        }
+        var w = root.matches && root.matches('.google-anno,.google-anno-t,.google-anno-wrapper')
+            ? [root] : root.querySelectorAll('.google-anno,.google-anno-t,.google-anno-wrapper');
         for (var j = 0; j < w.length; j++) {
             var el = w[j], p = el.parentNode;
             if (!p) continue;
@@ -45,6 +50,22 @@
             p.removeChild(el);
         }
     }
-    new MutationObserver(sweep).observe(document.documentElement, {childList: true, subtree: true});
-    sweep();
+    var pending = false;
+    new MutationObserver(function (records) {
+        for (var r = 0; r < records.length; r++) {
+            var added = records[r].addedNodes;
+            for (var n = 0; n < added.length; n++) {
+                var node = added[n];
+                if (node.nodeType !== 1) continue;
+                var cls = node.className;
+                if (typeof cls === 'string' && cls.indexOf('google-anno') !== -1) {
+                    cleanEl(node);
+                } else if (!pending && node.firstElementChild && node.closest && !node.closest('.mm-background')) {
+                    pending = true;
+                    setTimeout(function () { pending = false; cleanEl(document.body); }, 60);
+                }
+            }
+        }
+    }).observe(document.documentElement, {childList: true, subtree: true});
+    cleanEl(document.body || document.documentElement);
 })();

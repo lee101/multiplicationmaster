@@ -1,10 +1,10 @@
 
 
 {% macro headers() -%}
-    <link rel="shortcut icon" href="/favicon.ico" type="image/x-icon"/>
-    <link rel="apple-touch-icon" sizes="128x128" href="/static/img/multiplication-master-icon-bg128.png" />
-    <link rel="apple-touch-icon-precomposed" sizes="128x128" href="/static/img/multiplication-master-icon-bg128.png" />
-    <link rel="icon" sizes="128x128" href="/static/img/multiplication-master-icon-bg128.png" />
+    <link rel="shortcut icon" href="{{ static_url }}/static/favicon.ico" type="image/x-icon"/>
+    <link rel="apple-touch-icon" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png" />
+    <link rel="icon" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png" />
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,22 +12,21 @@
 {%- endmacro %}
 
 {% macro cssheaders() -%}
-    <link type="text/css" rel="stylesheet" href="/static/css/style.css"/>
+    <link type="text/css" rel="stylesheet" href="{{ static_url }}/static/css/style.css?v={{ static_v }}"/>
 {%- endmacro %}
 
 {% macro jsheaders() -%}
-    <script>window.th=window.th||function(){(th.q=th.q||[]).push(arguments)};window.__thConfig={siteId:'thw_Wi4QKT6dufmf87d1dp0W20KWiXm1NjpY'};</script>
+    <script>window.STATIC_URL = "{{ static_url }}"; window.th=window.th||function(){(th.q=th.q||[]).push(arguments)};window.__thConfig={siteId:'thw_Wi4QKT6dufmf87d1dp0W20KWiXm1NjpY'};</script>
     <script async src="https://twohelixes.com/static/th.js"></script>
-    <script defer src="/gameon/static/js/jquery-1.9.1.min.js"></script>
-    <script defer src="/gameon/static/js/jquery.blockUI.js"></script>
-    <script defer src="/gameon/static/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-    <script defer src="/gameon/static/js/lib/soundmanager/script/soundmanager2.js"></script>
-    <script defer src="/gameon/static/js/lib/loopj-jquery-simple-slider-fa64f59/js/simple-slider.min.js"></script>
-    <script defer src="/gameon/static/js/Queue.js"></script>
-    <script defer src="/gameon/static/js/utils.js"></script>
-    <script defer src="/gameon/static/js/wordutils.js"></script>
-    <script defer src="/gameon/static/js/gameon.js"></script>
-    <script defer src="/static/js/game.js?v=3"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/jquery-1.9.1.min.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/jquery.blockUI.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/lib/loopj-jquery-simple-slider-fa64f59/js/simple-slider.min.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/Queue.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/utils.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/wordutils.js"></script>
+    <script defer src="{{ static_url }}/gameon/static/js/gameon.js?v={{ static_v }}"></script>
+    <script defer src="{{ static_url }}/static/js/game.js?v={{ static_v }}"></script>
 {%- endmacro %}
 
 
@@ -184,36 +183,14 @@
 
             <span>© 2013 <a class="footer__link" href="http://www.addictingwordgames.com" title="Addicting Word Games"
                             target="_blank">Addicting Word Games</a></span>
+            <br><strong>Our portfolio</strong><br>
+            <a href="https://chatgibidy.com">ChatGibidy</a> ·
+            <a href="https://app.nz">App.nz</a> · <a href="https://netwrck.com">Netwrck</a> · <a href="https://v5games.com">V5 Games</a> · <a href="https://ebank.nz">AI Art Generator</a> · <a href="https://aiart-generator.art">AIArt-Generator.art</a> · <a href="https://text-generator.io">Text Generator</a> · <a href="https://openpaths.io">OpenPaths</a> · <a href="https://codex-infinity.com">Codex Infinity</a> · <a href="https://dictatorflow.com">DictatorFlow</a> · <a href="https://ring.nz">Ring.nz</a> · <a href="https://simplexgen.com">SimplexGen</a> · <a href="https://webfiddle.net">WebFiddle</a> · <a href="https://sitesim.net">SiteSim</a> · <a href="https://experimentflow.com">ExperimentFlow</a> · <a href="https://evangeler.com">Evangeler</a> · <a href="https://bitbank.nz">BitBank</a> · <a href="https://hires.nz">Hires.nz</a> · <a href="https://how.nz">How.nz</a> · <a href="https://bigmultiplayerchess.com">Big Multiplayer Chess</a> · <a href="https://wordsmashing.com">Word Smashing</a> · <a href="https://rewordgame.v5games.com">reWord Game</a>
             <a href="http://www.facebook.com/multiplicationmaster" title="Multiplication Master on Facebook"
                target="_blank">
                 <img src="/static/img/facebook.jpg" alt="Multiplication Master on Facebook" width="144px" height="44px">
             </a>
 
-        <div class="g-plus" data-href="//plus.google.com/116949277834973226564" data-rel="publisher"></div>
-
-        <!-- Place this tag after the last badge tag. -->
-        <script type="text/javascript">
-            (function () {
-                var po = document.createElement('script');
-                po.type = 'text/javascript';
-                po.async = true;
-                po.src = 'https://apis.google.com/js/plusone.js';
-                var s = document.getElementsByTagName('script')[0];
-                s.parentNode.insertBefore(po, s);
-            })();
-        </script>
-        <br/>
-        <a href="https://twitter.com/multiplicationmaster" class="twitter-follow-button" data-show-count="false"
-           data-size="large">Follow @multiplicationmaster</a>
-        <script>!function (d, s, id) {
-            var js, fjs = d.getElementsByTagName(s)[0], p = /^http:/.test(d.location) ? 'http' : 'https';
-            if (!d.getElementById(id)) {
-                js = d.createElement(s);
-                js.id = id;
-                js.src = p + '://platform.twitter.com/widgets.js';
-                fjs.parentNode.insertBefore(js, fjs);
-            }
-        }(document, 'script', 'twitter-wjs');</script>
         </p>
     </div>
 {%- endmacro %}
@@ -231,4 +208,3 @@
         </p>
     </div>
 {%- endmacro %}
-

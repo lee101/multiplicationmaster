@@ -9,11 +9,11 @@
     </a>
 {%- endmacro %}
 
-{% macro start() -%}
+{% macro start(tag="h1") -%}
     <div class="mm-logo">
         {{ logo() }}
     </div>
-    <h1 class="mm-title">Free times tables game: build equations, beat the clock</h1>
+    <{{ tag }} class="mm-title">Free times tables game: build equations, beat the clock</{{ tag }}>
     <p class="mm-how"><strong>How to play:</strong> tap numbers on the board to fill in the equation, like 6 &times; 7 = 42. Every correct equation scores points; score enough to earn stars and unlock the next level.</p>
     <div class="mm-play-btn">
         <button type="button" class="gameon-btn-hg btn btn-success btn-lg" onclick="views.quickPlay()">Play Now!

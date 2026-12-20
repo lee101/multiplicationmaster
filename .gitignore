@@ -35,3 +35,20 @@ sellerinfo.py
 .tags
 
 muliplicationmaster.db
+multiplicationmaster.db
+multiplicationmaster.db-wal
+multiplicationmaster.db-shm
+*.db
+*.db-wal
+*.db-shm
+.venv/
+__pycache__/
+
+
+# Monitoring runtime state & logs
+.monitoring/
+monitoring/logs/
+monitoring/state/
+monitoring/errors/
+monitor/logs/
+monitors/*.log

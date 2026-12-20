@@ -1,0 +1,36 @@
+CFG = {
+    "slug": "multiplicationmaster",
+    "name": "Multiplication Master",
+    "tagline": "free times tables game: build equations and beat the clock",
+    "description": "Multiplication Master is a free maths game for practising times tables. Tap numbers to build correct multiplication equations, earn stars and unlock levels.",
+    "howto_title": "How to Play Multiplication Master: Times Tables Game Guide",
+    "howto_description": "Learn how to play Multiplication Master, the free times tables game: tap numbers to complete equations, earn stars and unlock new levels.",
+    "intro": "Multiplication Master turns times tables practice into a fast, free game. Tap numbers on the board to complete equations before time runs out.",
+    "og_image": "https://multiplicationmaster.com/static/img/og-multiplication-master.jpg",
+    "play_path": "/",
+    "steps": [
+        "Press Play Now or choose a level.",
+        "Tap numbers on the board to fill in the equation, like 6 x 7 = 42.",
+        "Every correct equation scores points.",
+        "Score enough points to earn stars and unlock the next level.",
+        "Replay earlier levels to collect more stars and build speed.",
+    ],
+    "tips": [
+        "Learn the easy tables first: 2, 5 and 10, then work up to 6, 7, 8 and 9.",
+        "Use commutativity: 6 x 7 is the same as 7 x 6, so you only learn half the facts.",
+        "For the 9 times table, the digits of the answer always add up to 9.",
+        "Short daily sessions work better than one long practice.",
+    ],
+    "faqs": [
+        ("Is Multiplication Master free?", "Yes. It is free to play in your browser with no download."),
+        ("Which times tables does it cover?", "The levels cover the multiplication tables, starting with easier tables and moving to harder ones."),
+        ("Is it suitable for children?", "Yes. It is designed for kids and adults who want fast, low-pressure times tables practice."),
+        ("How do I unlock new levels?", "Score enough points in a level to earn stars and unlock the next one."),
+        ("Does it work on phones and tablets?", "Yes. Tap controls are built for touch screens as well as desktop."),
+    ],
+    "links": [
+        ("/blog/learning-times-tables", "Learning times tables: a friendly step by step guide"),
+        ("/blog/multiplication-tricks", "Multiplication tricks that make big numbers feel small"),
+        ("/blog/mental-maths-practice", "Mental maths practice: five minutes a day that add up"),
+    ],
+}

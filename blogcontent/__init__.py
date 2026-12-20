@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 DIR = Path(__file__).parent
-BASE = "https://multiplicationmaster.v5games.com"
+BASE = "https://multiplicationmaster.com"
 
 
 def load():

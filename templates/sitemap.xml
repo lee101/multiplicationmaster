@@ -1,47 +1,57 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/</loc>
+		<loc>https://multiplicationmaster.com/</loc>
 		<lastmod>2026-10-22</lastmod>
 		<changefreq>weekly</changefreq>
 		<priority>1</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/terms</loc>
+		<loc>https://multiplicationmaster.com/terms</loc>
+		<lastmod>2026-11-10</lastmod>
 		<changefreq>weekly</changefreq>
 		<priority>0</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/privacy</loc>
+		<loc>https://multiplicationmaster.com/privacy</loc>
+		<lastmod>2026-11-10</lastmod>
 		<changefreq>weekly</changefreq>
 		<priority>0</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/contact</loc>
+		<loc>https://multiplicationmaster.com/contact</loc>
+		<lastmod>2026-11-10</lastmod>
 		<changefreq>weekly</changefreq>
 		<priority>0</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/blog</loc>
+		<loc>https://multiplicationmaster.com/blog</loc>
 		<lastmod>2026-10-22</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.7</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/blog/mental-maths-practice</loc>
+		<loc>https://multiplicationmaster.com/blog/mental-maths-practice</loc>
 		<lastmod>2026-10-22</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.7</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/blog/learning-times-tables</loc>
+		<loc>https://multiplicationmaster.com/blog/learning-times-tables</loc>
 		<lastmod>2026-10-22</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.7</priority>
 	</url>
 	<url>
-		<loc>https://multiplicationmaster.v5games.com/blog/multiplication-tricks</loc>
+		<loc>https://multiplicationmaster.com/blog/multiplication-tricks</loc>
 		<lastmod>2026-10-22</lastmod>
 		<changefreq>monthly</changefreq>
 		<priority>0.7</priority>
+	</url>
+
+	<url>
+		<loc>https://multiplicationmaster.com/how-to-play</loc>
+		<lastmod>2026-11-10</lastmod>
+		<changefreq>monthly</changefreq>
+		<priority>0.9</priority>
 	</url>
 </urlset>

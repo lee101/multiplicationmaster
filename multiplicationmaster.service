@@ -1,0 +1,20 @@
+[Unit]
+Description=Multiplication Master FastAPI webapp (multiplicationmaster.v5games.com)
+After=network.target
+
+[Service]
+Type=simple
+User=administrator
+Group=administrator
+WorkingDirectory=/nvme0n1-disk/code/multiplicationmaster
+Environment=DATABASE_PATH=/nvme0n1-disk/code/multiplicationmaster/multiplicationmaster.db
+Environment=DATABASE_URL=sqlite:////nvme0n1-disk/code/multiplicationmaster/multiplicationmaster.db
+Environment=PYTHONPATH=/nvme0n1-disk/code/multiplicationmaster
+ExecStart=/nvme0n1-disk/code/multiplicationmaster/.venv/bin/uvicorn main_fastapi:app --host 127.0.0.1 --port 8338 --workers 1 --proxy-headers --forwarded-allow-ips=*
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
