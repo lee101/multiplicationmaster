@@ -161,6 +161,26 @@ async def times_tables(request: Request):
     return _tables_response(request, tables_content.hub_page())
 
 
+def _worksheet_response(request: Request, n: int, seed):
+    s = int(seed) if seed is not None and str(seed).isdigit() and len(str(seed)) < 10 else None
+    ws = tables_content.worksheet(n, s)
+    import random as _r
+    return templates.TemplateResponse('worksheet.jinja2', get_template_values(
+        request, ws=ws, noindex=s is not None, next_seed=_r.randint(1, 10**8)))
+
+
+@app.get('/times-tables/worksheet', response_class=HTMLResponse)
+async def worksheet_mixed(request: Request, seed: str = None):
+    return _worksheet_response(request, 0, seed)
+
+
+@app.get('/times-tables/{n}/worksheet', response_class=HTMLResponse)
+async def worksheet_table(request: Request, n: str, seed: str = None):
+    if not n.isdigit() or not 1 <= int(n) <= 12 or str(int(n)) != n:
+        return RedirectResponse(url='/times-tables/worksheet', status_code=301)
+    return _worksheet_response(request, int(n), seed)
+
+
 @app.get('/times-tables/{n}', response_class=HTMLResponse)
 async def times_table(request: Request, n: str):
     if not n.isdigit() or not 1 <= int(n) <= 12 or str(int(n)) != n:

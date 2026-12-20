@@ -58,3 +58,34 @@ def hub_page():
             ("What order should times tables be learned in?", ORDER_HINT),
         ],
     }
+
+
+def worksheet(n, seed=None, count=30):
+    """Printable worksheet: mixed-order facts (both orders, some missing-factor) plus an answer key.
+
+    n=0 means mixed 2-12. Deterministic for a given seed so the canonical page is stable for search.
+    """
+    import random
+    rng = random.Random(seed if seed is not None else 1000 + n)
+    tables = [n] if n else list(range(2, 13))
+    # Deal from shuffled decks so every fact appears before any repeats.
+    deck = []
+    qs = []
+    while len(qs) < count:
+        if not deck:
+            deck = [(t, k) for t in tables for k in range(1, 13)]
+            rng.shuffle(deck)
+        t, k = deck.pop()
+        a, b = (t, k) if rng.random() < 0.5 else (k, t)
+        kind = 'missing' if len(qs) >= count * 2 // 3 else 'product'
+        if kind == 'product':
+            qs.append({'text': '%d &times; %d =' % (a, b), 'answer': a * b, 'blank': True})
+        else:
+            qs.append({'text': '%d &times; ___ = %d' % (a, a * b), 'answer': b})
+    label = ('%d times table' % n) if n else 'Mixed times tables (2 to 12)'
+    title = ('%d Times Table Worksheet - Free Printable with Answers' % n) if n else \
+        'Mixed Times Tables Worksheet - Free Printable with Answers'
+    desc = ('Free printable %s worksheet: %d questions including missing-number problems, with an answer key. '
+            'Print a new one any time.' % (label.lower(), count))
+    return {'n': n, 'qs': qs, 'label': label, 'title': title, 'description': desc,
+            'path': '/times-tables/%d/worksheet' % n if n else '/times-tables/worksheet'}

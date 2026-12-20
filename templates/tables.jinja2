@@ -66,6 +66,7 @@
             <li><b>For parents and teachers:</b> a printable progress report with a 12 &times; 12 mastery grid and the trickiest facts.</li>
         </ul>
         {% endif %}
+        <p><a class="tt-btn" href="{{ '/times-tables/%d/worksheet' % page.n if page.n else '/times-tables/worksheet' }}">🖨 Printable {{ '%d times table' % page.n if page.n else 'times tables' }} worksheet</a></p>
         <h2>Practise another times table</h2>
         <ul class="tt-links">
             {% for t in range(1, 13) %}{% if t != page.n %}<li><a href="/times-tables/{{ t }}">{{ t }}&times; table</a></li>{% endif %}{% endfor %}

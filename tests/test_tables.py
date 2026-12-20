@@ -54,6 +54,38 @@ class TimesTablesPagesTest(unittest.TestCase):
         r = self.client.get('/')
         self.assertIn('href="/times-tables"', r.text)
 
+    def test_worksheets(self):
+        r = self.client.get('/times-tables/7/worksheet')
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('7 times table worksheet', r.text)
+        self.assertEqual(r.text.split('<ol class="ws-grid">')[1].split('</ol>')[0].count('<li>'), 30)
+        self.assertNotIn('noindex', r.text)
+        # Canonical page is stable; seeded variants are noindex.
+        self.assertEqual(r.text.split('<ol class="ws-grid">')[1].split('</ol>')[0],
+                         self.client.get('/times-tables/7/worksheet').text.split('<ol class="ws-grid">')[1].split('</ol>')[0])
+        r2 = self.client.get('/times-tables/7/worksheet?seed=42')
+        self.assertIn('noindex', r2.text)
+        self.assertEqual(self.client.get('/times-tables/worksheet').status_code, 200)
+        self.assertEqual(self.client.get('/times-tables/99/worksheet', follow_redirects=False).status_code, 301)
+
+    def test_worksheet_answers_correct(self):
+        import tables_content
+        for n in range(0, 13):
+            ws = tables_content.worksheet(n)
+            self.assertEqual(len(ws['qs']), 30)
+            for q in ws['qs']:
+                parts = q['text'].replace('&times;', 'x').replace('=', ' ').split()
+                if '___' in parts:
+                    a, prod = int(parts[0]), int(parts[-1])
+                    self.assertEqual(a * q['answer'], prod)
+                    if n:
+                        self.assertTrue(n in (a, q['answer']))
+                else:
+                    a, b = int(parts[0]), int(parts[2])
+                    self.assertEqual(a * b, q['answer'])
+                    if n:
+                        self.assertIn(n, (a, b))
+
     def test_numberling_assets_exist(self):
         root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'static', 'img', 'numberlings')
         for n in range(1, 13):
