@@ -1,0 +1,12 @@
+{
+  "name": "multiplicationmaster-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "visualbench": "node visualbench/run.mjs",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

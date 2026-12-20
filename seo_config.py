@@ -23,12 +23,13 @@ CFG = {
     ],
     "faqs": [
         ("Is Multiplication Master free?", "Yes. It is free to play in your browser with no download."),
-        ("Which times tables does it cover?", "The levels cover the multiplication tables, starting with easier tables and moving to harder ones."),
+        ("Which times tables does it cover?", "The Times Tables Trainer at multiplicationmaster.com/times-tables covers the 1 to 12 times tables with adaptive practice. The equation puzzle levels add addition, subtraction, decimals and negatives."),
         ("Is it suitable for children?", "Yes. It is designed for kids and adults who want fast, low-pressure times tables practice."),
         ("How do I unlock new levels?", "Score enough points in a level to earn stars and unlock the next one."),
         ("Does it work on phones and tablets?", "Yes. Tap controls are built for touch screens as well as desktop."),
     ],
     "links": [
+        ("/times-tables", "Times Tables Trainer: adaptive practice for the 1 to 12 times tables"),
         ("/blog/learning-times-tables", "Learning times tables: a friendly step by step guide"),
         ("/blog/multiplication-tricks", "Multiplication tricks that make big numbers feel small"),
         ("/blog/mental-maths-practice", "Mental maths practice: five minutes a day that add up"),

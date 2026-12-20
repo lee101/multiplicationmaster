@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title }}</title>
+    <meta name="description" content="{{ page.description }}">
+    <link rel="canonical" href="https://multiplicationmaster.com{{ page.path }}">
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:description" content="{{ page.description }}">
+    <meta property="og:url" content="https://multiplicationmaster.com{{ page.path }}">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://multiplicationmaster.com/static/img/og-multiplication-master.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#1e7d32">
+    <link rel="manifest" href="/manifest.webapp">
+    {% if static_url %}<link rel="preconnect" href="{{ static_url }}" crossorigin>{% endif %}
+    <link rel="icon" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png">
+    <link rel="apple-touch-icon" sizes="128x128" href="{{ static_url }}/static/img/multiplication-master-icon-bg128.png">
+    {% if page.n %}<link rel="preload" as="image" href="{{ static_url }}/static/img/numberlings/n{{ page.n }}.webp" fetchpriority="high">{% endif %}
+    <link rel="stylesheet" href="{{ static_url }}/static/css/tables.css?v={{ static_v }}">
+    <script>window.STATIC_URL = "{{ static_url }}"; window.th=window.th||function(){(th.q=th.q||[]).push(arguments)};window.__thConfig={siteId:'thw_Wi4QKT6dufmf87d1dp0W20KWiXm1NjpY'};</script>
+    <script async src="https://twohelixes.com/static/th.js"></script>
+    <script type="application/ld+json">{{ ld_json|safe }}</script>
+</head>
+<body>
+<div class="tt-wrap">
+    <nav class="tt-nav" aria-label="Site">
+        <a href="/" title="Multiplication Master home"><img src="{{ static_url }}/static/img/multiplication-master-logo.png" width="114" height="40" alt="Multiplication Master"></a>
+        {% if page.n %}<a href="/times-tables">All times tables</a>{% else %}<a href="/">Equation puzzle game</a>{% endif %}
+    </nav>
+    <h1 class="tt-h1">{{ page.h1 }}</h1>
+    <p class="tt-sub">{% if page.n %}Practise {{ page.n }} &times; 1 to {{ page.n }} &times; 12. It adapts to your child.{% else %}Adaptive practice for the 1 to 12 times tables{% endif %}</p>
+    <main id="tt-app" data-table="{{ page.n }}">
+        <noscript><p class="tt-muted">Please turn on JavaScript to play the times tables game.</p></noscript>
+    </main>
+    <div id="tt-live" class="visually-hidden" aria-live="polite"></div>
+
+    <section class="tt-seo">
+        {% if page.n %}
+        <h2>The {{ page.n }} times table</h2>
+        <ul class="tt-facts">
+            {% for a, b, c in page.facts %}<li>{{ a }} &times; {{ b }} = <b>{{ c }}</b></li>{% endfor %}
+        </ul>
+        <h2>Tricks for the {{ page.n }} times table</h2>
+        <ul>{% for t in page.tips %}<li>{{ t }}</li>{% endfor %}</ul>
+        <h2>Meet {{ page.name }} the {{ page.n }} Numberling</h2>
+        <p>{{ page.name }} is shy at first. Answer {{ page.n }} times table questions correctly and quickly to fill the mastery ring. At 40% {{ page.name }} becomes your friend; at 90% {{ page.name }} turns gold.</p>
+        {% else %}
+        <h2>How the trainer works</h2>
+        <ul>
+            <li><b>Adapts to your child:</b> each fact has its own memory level, so tricky facts come back sooner and known facts come back less often.</li>
+            <li><b>Teaches, not just tests:</b> a wrong answer shows a dot picture, skip counting and a tip for that table.</li>
+            <li><b>Grows with them:</b> new facts start as multiple choice, then switch to typing the answer once they are familiar.</li>
+            <li><b>Rewards practice:</b> coins, daily streaks and 12 Numberlings to befriend.</li>
+            <li><b>For parents and teachers:</b> a printable progress report with a 12 &times; 12 mastery grid and the trickiest facts.</li>
+        </ul>
+        {% endif %}
+        <h2>Practise another times table</h2>
+        <ul class="tt-links">
+            {% for t in range(1, 13) %}{% if t != page.n %}<li><a href="/times-tables/{{ t }}">{{ t }}&times; table</a></li>{% endif %}{% endfor %}
+        </ul>
+        <h2>Frequently asked questions</h2>
+        {% for q, a in page.faqs %}<h3>{{ q }}</h3><p>{{ a }}</p>{% endfor %}
+    </section>
+    <footer class="tt-footer">
+        <a href="/">Equation puzzle game</a> <a href="/how-to-play">How to play</a> <a href="/blog">Blog</a>
+        <a href="/privacy">Privacy</a> <a href="/contact">Contact</a>
+    </footer>
+</div>
+<script defer src="{{ static_url }}/static/js/tables.js?v={{ static_v }}"></script>
+</body>
+</html>

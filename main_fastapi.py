@@ -136,6 +136,38 @@ def get_template_values(request: Request, **kwargs):
 async def index(request: Request, noads: bool = False):
     return templates.TemplateResponse('index.jinja2', get_template_values(request, noads=noads))
 
+import tables_content
+
+
+def _tables_response(request: Request, page):
+    graph = [
+        {"@type": "WebApplication", "name": page["h1"], "url": "https://multiplicationmaster.com" + page["path"],
+         "applicationCategory": "EducationalApplication", "operatingSystem": "Any", "isAccessibleForFree": True,
+         "educationalLevel": "Primary school", "audience": {"@type": "EducationalAudience", "educationalRole": "student"},
+         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in page["faqs"]]},
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Multiplication Master", "item": "https://multiplicationmaster.com/"},
+            {"@type": "ListItem", "position": 2, "name": "Times Tables", "item": "https://multiplicationmaster.com/times-tables"}]
+            + ([{"@type": "ListItem", "position": 3, "name": page["h1"], "item": "https://multiplicationmaster.com" + page["path"]}] if page["n"] else [])},
+    ]
+    ld_json = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace("</", "<\\/")
+    return templates.TemplateResponse('tables.jinja2', get_template_values(request, page=page, ld_json=ld_json))
+
+
+@app.get('/times-tables', response_class=HTMLResponse)
+async def times_tables(request: Request):
+    return _tables_response(request, tables_content.hub_page())
+
+
+@app.get('/times-tables/{n}', response_class=HTMLResponse)
+async def times_table(request: Request, n: str):
+    if not n.isdigit() or not 1 <= int(n) <= 12 or str(int(n)) != n:
+        return RedirectResponse(url='/times-tables', status_code=301)
+    return _tables_response(request, tables_content.table_page(int(n)))
+
+
 @app.get('/tests', response_class=HTMLResponse)
 async def tests(request: Request):
     return templates.TemplateResponse('tests.jinja2', get_template_values(request))

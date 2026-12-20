@@ -52,3 +52,7 @@ monitoring/state/
 monitoring/errors/
 monitor/logs/
 monitors/*.log
+node_modules/
+visualbench/shots/
+test-results/
+playwright-report/
