@@ -256,3 +256,5 @@ and (min-height: 750px) {
     color: #333;
     background-color: whitesmoke;
 }
+.mm-article-theme-bg{overflow-wrap:anywhere;word-break:break-word}
+.back-btn{min-width:44px;min-height:44px}

@@ -28,7 +28,11 @@ a{color:var(--ac)}
 header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:14px;padding-bottom:14px}
 header img{display:block;height:auto}
-nav a{margin-right:16px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px}
+nav a{font-weight:600;white-space:nowrap;display:inline-block;padding:8px 4px;min-width:44px;text-align:center}
+.logo img{width:137px;height:48px}
+@media (prefers-color-scheme:dark){.logo img{background:#fff;border-radius:8px;padding:2px 4px}}
+main{overflow-wrap:anywhere}
 h1{font-size:2rem;line-height:1.2;margin:.6em 0 .3em}
 h2{font-size:1.35rem;margin:1.6em 0 .4em}
 .meta{color:var(--mut);font-size:.9rem}
@@ -40,12 +44,12 @@ footer{padding-top:24px;padding-bottom:40px;color:var(--mut);font-size:.9rem;bor
 </head>
 <body>
 <header>
-<a href="/"><img src="/static/img/multiplication-master-icon-bg60.png" width="60" height="60" alt="Multiplication Master"></a>
-<nav aria-label="Main"><a href="/">Play</a><a href="/how-to-play">How to play</a><a href="/blog">Blog</a><a href="/contact">Contact</a></nav>
+<a href="/" class="logo"><img src="/static/img/multiplication-master-logo.png" width="137" height="48" alt="Multiplication Master"></a>
+<nav aria-label="Main"><a href="/">Play</a><a href="/times-tables">Times tables</a><a href="/how-to-play">How to play</a><a href="/blog">Blog</a></nav>
 </header>
 <main>
 {% block body %}{% endblock %}
-<p><a class="cta" href="/">Play Multiplication Master free</a></p>
+<p><a class="cta" href="/times-tables">Practise times tables free</a> <a class="cta" href="/" style="background:#0b5cad">Play the puzzle game</a></p>
 </main>
 <footer>
 <nav aria-label="Footer"><a href="/">Play</a> &middot; <a href="/blog">Blog</a> &middot; <a href="/contact">Contact</a> &middot; <a href="/privacy">Privacy</a> &middot; <a href="/terms">Terms</a> &middot; <a href="https://v5games.com">V5 Games</a> &middot; <a href="https://wordsmashing.com">Word Smashing</a> &middot; <a href="https://rewordgame.com">reWord Game</a></nav>
