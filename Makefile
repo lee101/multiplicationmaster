@@ -6,10 +6,10 @@ venv:
 	python3 -m venv $(VENV)
 
 install: venv
-	$(VENV)/bin/pip install -r requirements.txt || true
+	$(VENV)/bin/pip install -r requirements_new.txt pytest httpx
 
 test:
-	$(VENV)/bin/python -m unittest discover -s tests || true
+	$(VENV)/bin/python -m pytest -q tests
 
 deploy:
 	bash deploy.sh

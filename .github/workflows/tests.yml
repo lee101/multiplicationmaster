@@ -8,13 +8,15 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
+      - name: Checkout gameon submodule over https
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --recursive
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Set up virtualenv
-        run: python -m venv .venv
       - name: Install dependencies
-        run: .venv/bin/pip install -r requirements.txt || true
+        run: pip install -r requirements_new.txt pytest httpx
       - name: Run tests
-        run: .venv/bin/python -m unittest discover -s tests || true
+        run: python -m pytest -q tests
